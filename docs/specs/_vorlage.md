@@ -35,6 +35,13 @@ Für jeden Randfall: erwartetes Verhalten.
 
 - ... -> ...
 
+## Missbrauchsfälle
+
+Akzeptanzkriterien aus Sicht eines Angreifers („Als Angreifer versuche
+ich ...“). Für jeden Fall: erwartetes Verhalten – daraus wird ein Test.
+
+- ... -> ...
+
 ## Abgrenzung
 
 Was diese Story bewusst nicht umfasst (ggf. mit Verweis auf eine andere
@@ -51,7 +58,7 @@ Spezifikation nicht freigegeben.
 
 ## Freigabe
 
-Freigegeben von <Name 1>, <Name 2> am <Datum>.
+Freigegeben von Björn Bernhardt am <Datum>.
 
 Änderungen nach der Freigabe: Datum, was, warum.
 

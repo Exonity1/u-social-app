@@ -11,7 +11,8 @@ Expo-spezifische Hinweise `AGENTS.md`.
   (Björn Bernhardt) immer selbst. Auch nicht „nur kurz“ und
   auch nicht auf Feature-Branches.
 - `main` ist geschützt; Code kommt nur über Pull Requests hinein.
-- Gearbeitet wird auf Branches `feature/<kurzname>`. Einen neuen Branch
+- Gearbeitet wird auf Branches `feature/<kurzname>` (Stories) oder
+  `chore/<kurzname>` (Setup, Doku, Werkzeuge ohne Story). Einen neuen Branch
   anlegen ist erlaubt, wenn das Team darum bittet.
 
 ## Projekt in einem Satz
@@ -52,20 +53,30 @@ endlicher Feed, keine Likes und keine Zahlen – healthy by design.
 ## Tests
 
 - Fachregeln: pgTAP-Tests in `supabase/tests/*.test.sql`, ausgeführt mit
-  `npx supabase test db` – automatisch in der CI bei jedem Pull Request,
-  lokal optional per Docker (`npx supabase start`).
+  `npm run db:test` (lokales Supabase per `npm run db:start`) und in der CI
+  bei jedem Pull Request. Details: `.github/instructions/supabase.instructions.md`.
 - UI-Logik (z. B. Verblassen in der letzten Stunde): Jest.
 - Jedes Akzeptanzkriterium einer Story wird zu mindestens einem Test.
   Randfälle aus der Spezifikation werden explizit getestet.
+
+## Prüfen
+
+- Nach jeder Änderung `npm run check` (Lint, Typecheck, Jest) und
+  `npm run db:test` ausführen und die Ausgabe zeigen.
+- Eine Aufgabe ist erst fertig, wenn beide grün sind.
+- Prüfungen nie abschalten oder lockern (`eslint-disable`, `@ts-ignore`,
+  `it.skip`, auskommentierte Tests, Änderungen an `eslint.config.js`,
+  `tsconfig.json` oder `.github/workflows/`). Stattdessen nachfragen.
 
 ## Definition of Done
 
 Eine Story ist fertig, wenn:
 
-1. alle Akzeptanzkriterien erfüllt und als Tests umgesetzt sind (pgTAP für
-   Fachregeln, Jest für UI-Logik),
-2. Lint, Typecheck und Jest lokal sowie alle Tests inkl. `supabase test db`
-   in der CI grün sind,
+1. ihre Spec-Datei in `docs/specs/` freigegeben war, bevor Code entstand, und
+   alle Akzeptanzkriterien erfüllt und als Tests umgesetzt sind (pgTAP für
+   Fachregeln, Jest für UI-Logik) – bei Fachregeln mit einem Commit roter
+   Tests vor der Implementierung,
+2. `npm run check` und `npm run db:test` lokal grün sind und die CI grün ist,
 3. Schemaänderungen ausschließlich als Migration in `supabase/migrations/`
    vorliegen,
 4. jede neue Tabelle RLS aktiviert hat und mindestens ein Test unberechtigten
@@ -82,6 +93,12 @@ Eine Story ist fertig, wenn:
 ## Arbeitsweise
 
 - Vor dem Umsetzen einer Story: Spezifikation in `docs/specs/<Nr>-<name>.md`
-  (Vorlage `docs/spec.md`); bei Unklarheiten Rückfragen stellen statt raten.
+  (Vorlage `docs/specs/_vorlage.md`); bei Unklarheiten Rückfragen stellen
+  statt raten. Die Spec gibt Björn Bernhardt frei.
+- Test-first je Story: Tests aus der Spec in einer eigenen Sitzung (bzw. mit
+  einem anderen Modell) ableiten, rot committen; danach implementieren, ohne
+  Testdateien zu verändern.
+- Wiederkehrende Aufgaben als Skills: `/commit-message`, `/review`
+  (`.github/skills/`).
 - Kleine, nachvollziehbare Änderungen; keine Abhängigkeiten ohne Rückfrage
   hinzufügen.
