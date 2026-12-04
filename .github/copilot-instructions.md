@@ -7,9 +7,9 @@ Expo-spezifische Hinweise `AGENTS.md`.
 
 ## Git – verbindliche Regeln
 
-- **Niemals committen, pushen, mergen oder rebasen.** Das macht das Team
-  (Björn Bernhardt) immer selbst. Auch nicht „nur kurz“ und
-  auch nicht auf Feature-Branches.
+- **Niemals committen, pushen, mergen oder rebasen – auch nicht mit
+  Rückfrage.** Das macht ausschließlich Björn Bernhardt. Auch nicht „nur
+  kurz“ und auch nicht auf Feature- oder chore-Branches.
 - `main` ist geschützt; Code kommt nur über Pull Requests hinein.
 - Gearbeitet wird auf Branches `feature/<kurzname>` (Stories) oder
   `chore/<kurzname>` (Setup, Doku, Werkzeuge ohne Story). Einen neuen Branch

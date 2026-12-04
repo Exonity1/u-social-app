@@ -42,7 +42,11 @@ Eine Aufgabe ist erst fertig, wenn beide Befehle grün sind. Zeige die Ausgabe.
   `.github/workflows/`)
 - eine bereits gemergte Migration ändern oder `supabase db push` ausführen
 - eine freigegebene Spec-Datei ändern
-- Niemals: committen, pushen, mergen; den `service_role`-Key verwenden
+
+## Niemals – auch nicht mit Rückfrage
+
+- committen, pushen, mergen oder rebasen – das macht ausschließlich Björn Bernhardt
+- den `service_role`-Key verwenden
 
 ---
 
