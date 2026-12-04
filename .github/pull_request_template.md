@@ -8,6 +8,7 @@ Backlog-Nr. und Kurztitel, ggf. Spezifikation in `docs/specs/`:
 
 ## Selbst-Review (mit Abstand, am besten am Folgetag)
 
+- [ ] Bei Fachregeln: Commit mit roten Tests vor der Implementierung
 - [ ] Alle Akzeptanzkriterien sind erfüllt und als Tests umgesetzt (pgTAP / Jest)
 - [ ] CI ist grün
 - [ ] Lokal getestet (Handy per USB oder Web), inkl. der Randfälle aus der Spezifikation

@@ -101,8 +101,29 @@ supabase/tests/       pgTAP-Tests der Fachregeln
 docs/                 Projektdokumentation
 ```
 
+## Definition of Done
+
+Eine Story ist fertig, wenn:
+
+1. ihre Spec-Datei in `docs/specs/` freigegeben war, bevor Code entstand,
+2. alle Akzeptanzkriterien erfüllt und durch Tests belegt sind (pgTAP für
+   Fachregeln, Jest für UI-Logik) – bei Fachregeln mit einem roten Testcommit
+   vor der Implementierung,
+3. `npm run check` und `npm run db:test` lokal grün sind und die CI grün ist,
+4. Schemaänderungen nur als neue Migration vorliegen; jede neue Tabelle hat
+   RLS und einen Test für unberechtigten Zugriff,
+5. der Pull Request selbst reviewt (Checkliste im PR-Template) und von einem
+   anderen KI-Modell reviewt wurde – Entscheidungen zu den Befunden stehen im
+   PR, das Review ist als Review-Kommentar abgeschlossen – und ich jeden Teil
+   des Codes erklären kann,
+6. Entscheidungsprotokoll, Tagebuch, Steckbrief und Backlog aktuell sind.
+
+Dieselbe DoD steht sinngemäß in `.github/copilot-instructions.md` für den
+Agenten.
+
 ## Arbeitsweise
 
-`main` ist geschützt. Neue Arbeit entsteht auf `feature/<name>` und kommt per
-Pull Request mit Selbst-Review (Checkliste im PR-Template) in `main`. Schemaänderungen nur als Migration
+`main` ist geschützt. Neue Arbeit entsteht auf `feature/<name>` (Stories) oder `chore/<name>`
+(Setup, Doku, Werkzeuge ohne Story) und kommt per
+Pull Request mit Selbst-Review und Zweitmodell-Review (siehe Definition of Done) in `main`; gemergt wird als Merge-Commit, nicht als Squash. Schemaänderungen nur als Migration
 (`npx supabase migration new <name>`), nie direkt im Dashboard.

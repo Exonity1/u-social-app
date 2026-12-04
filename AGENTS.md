@@ -1,3 +1,57 @@
+# AGENTS.md – U social
+
+Werkzeugübergreifendes Minimum für jeden Agenten. Ausführliche Regeln,
+Architektur und Definition of Done: `.github/copilot-instructions.md`.
+Fachlich: `docs/steckbrief.md`, Architektur: `docs/architektur.md`,
+Reihenfolge: `docs/backlog.md`.
+
+## Einrichten
+
+```bash
+npm install
+npm run db:start      # lokales Supabase (Docker), wendet Migrationen an, schreibt .env.local
+```
+
+## Prüfen – nach jeder Änderung
+
+```bash
+npm run check         # Lint, Typecheck, Jest
+npm run db:test       # pgTAP-Tests der Fachregeln (lokales Supabase muss laufen)
+```
+
+Eine Aufgabe ist erst fertig, wenn beide Befehle grün sind. Zeige die Ausgabe.
+
+## Wo was liegt
+
+- `src/app/` Screens (Expo Router), `src/components/` UI, `src/lib/` Supabase-Client und UI-Logik
+- `src/lib/__tests__/` Jest-Tests
+- `supabase/migrations/` Schema und Fachregeln (SQL), `supabase/tests/` pgTAP-Tests
+- `docs/specs/<Nr>-<kurzname>.md` Spezifikation je Story (Vorlage `docs/specs/_vorlage.md`)
+
+## Story umsetzen
+
+1. Zuerst die freigegebene Spec-Datei lesen. Bei Widerspruch oder Lücke: nachfragen, nicht raten.
+2. Beim Implementieren Testdateien nicht verändern – die Tests sind der Maßstab.
+
+## Nicht ohne Rückfrage
+
+- neue Abhängigkeiten hinzufügen
+- Tests löschen, abschwächen oder überspringen (`it.skip`, `@ts-ignore`,
+  `eslint-disable`, auskommentierte pgTAP-Tests)
+- Prüf- oder CI-Konfiguration ändern (`eslint.config.js`, `tsconfig.json`,
+  `.github/workflows/`)
+- eine bereits gemergte Migration ändern oder `supabase db push` ausführen
+- eine freigegebene Spec-Datei ändern
+
+## Niemals – auch nicht mit Rückfrage
+
+- committen, pushen, mergen oder rebasen – das macht ausschließlich Björn Bernhardt
+- den `service_role`-Key verwenden
+
+---
+
+## Expo-Hinweise (aus dem Expo-Template)
+
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
 ## Expo has changed — do not trust your training data

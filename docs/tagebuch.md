@@ -1,6 +1,6 @@
 # Projekttagebuch: U social
 
-**Team:** Björn Bernhardt, Saskia Wengst
+**Team:** Björn Bernhardt (bis 11.11.2026 gemeinsam mit Saskia Wengst)
 
 Laufend führen, nicht am Ende nachschreiben -- das Tagebuch liegt im
 Repository, die Historie zeigt, wann ein Eintrag entstanden ist. Es geht
@@ -167,3 +167,42 @@ Unterwegs aufgefallen und behoben:
 **Nächstes Mal:** Rahmenbedingungen wie „oft unterwegs am Hotspot“ und „keine
 Kosten“ gleich am Anfang nennen. Der Agent hat das Setup dreimal umgeplant,
 weil diese Informationen erst nach und nach kamen.
+
+---
+
+## Woche 8
+
+### 04.12.2026 -- Agenten-Setup: Bordmittel, Skills und Spec-Vorlage
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** Setup und Dokumentation, Branch `chore/agent-setup`
+
+**An den Agenten gegeben:** Die Kursfolien aus den Wochen 1–8 sowie den
+aktuellen Stand von `.github/copilot-instructions.md`, `AGENTS.md`, `README.md`
+und `docs/spec.md`, um das Repository vor der Umsetzung der Fach-Stories auf
+den vollständigen Stand der Kurs-Bordmittel zu bringen und den Projektstand
+gegen die Abgabe-Prüfliste zu prüfen. Agentenmodus mit Zugriff auf den
+Projektordner, Modell Claude Opus 5.5; Review des Pull Requests durch ein
+anderes Modell (Gemini 4 Neon in Antigravity).
+
+**Ergebnis:** Werkzeugübergreifende `AGENTS.md` mit Einrichtungs-, Prüf- und
+Grenzregeln („Nicht ohne Rückfrage“), pfadspezifische
+`.github/instructions/supabase.instructions.md` für Migrationen und pgTAP-Tests,
+zwei Skills unter `.github/skills/` (`/commit-message` und `/review`),
+aktualisierte Definition of Done in `README.md` und
+`.github/copilot-instructions.md` sowie die neue Spec-Vorlage
+`docs/specs/_vorlage.md` (ersetzt `docs/spec.md`) inklusive Abschnitt
+`Missbrauchsfälle`.
+
+**Entscheidung:** Setup übernommen, damit Detailregeln für Supabase und
+wiederkehrende Abläufe (Review gegen Spec, Architektur und Fehlerklassen)
+gezielt geladen werden, ohne die repositoryweite `copilot-instructions.md` zu
+überladen. Den Vorschlag des Agenten, die MVP-Linie im Backlog schon jetzt
+vorsorglich von Story 10 auf Story 5 hochzuziehen, habe ich verworfen: Das
+Backlog ist von oben nach unten priorisiert; ich arbeite Story für Story sauber
+ab und passe die Linie erst beim Feature Freeze am 06.12. an, falls die Zeit
+tatsächlich nicht reicht.
+
+**Nächstes Mal:** Pfadspezifische Instructions und Review-Skill direkt nach dem
+Walking Skeleton einrichten, nicht erst in Woche 8.
