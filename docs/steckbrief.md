@@ -1,7 +1,7 @@
 # Projekt-Steckbrief: U social
 
 **Team:** Björn Bernhardt (bis 11.11.2026 gemeinsam mit Saskia Wengst)
-**Stand:** 20.11.2026
+**Stand:** 25.11.2026
 
 ## Vision
 
@@ -79,7 +79,8 @@ Alle sind gleichberechtigt und teilen nur für ihre Freunde.
 - **Realtime für DMs** ist technisch der aufwendigste Teil.
 - **Ein-Personen-Team:** Seit dem 11.11.2026 setzt Björn Bernhardt den vollen
   Scope allein um. Die MVP-Linie bleibt das Sicherheitsnetz; ein
-  Partner-Review gibt es nicht mehr (Ersatz: Selbst-Review mit Checkliste).
+  Partner-Review gibt es nicht mehr (Ersatz: Selbst-Review mit Checkliste und
+  Review durch ein anderes KI-Modell).
 - **Nur ein Cloud-Projekt:** Es zeigt immer den Stand von `main` und dient
   als Demo. Ein Fehler, der erst nach dem Merge auffällt, ist dort sichtbar,
   bis eine Korrektur-Migration gemergt ist. Free-Projekte werden nach einer

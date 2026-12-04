@@ -9,13 +9,21 @@ const ENV_FILE = '.env.local';
 let raw;
 try {
   raw = execSync('npx supabase status -o json', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
-} catch {
-  console.error('Lokales Supabase läuft nicht. Erst `npm run db:start` ausführen (Docker Desktop muss laufen).');
+} catch (error) {
+  console.error('`npx supabase status` ist fehlgeschlagen. Läuft Docker Desktop, und wurde `npm run db:start` ausgeführt?');
+  if (error.stderr) console.error(String(error.stderr).trim());
   process.exit(1);
 }
 
 // Hinweise der CLI (z. B. Update-Meldungen) können vor dem JSON stehen.
-const status = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+let status;
+try {
+  status = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1));
+} catch {
+  console.error('Unerwartete Ausgabe von `supabase status -o json`:');
+  console.error(raw.trim());
+  process.exit(1);
+}
 const url = status.API_URL;
 const key = status.ANON_KEY ?? status.PUBLISHABLE_KEY;
 
@@ -30,12 +38,13 @@ const values = {
 };
 
 // Vorhandene andere Einträge in .env.local bleiben erhalten.
-const lines = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8').split(/\r?\n/) : [];
+const content = existsSync(ENV_FILE) ? readFileSync(ENV_FILE, 'utf8').trimEnd() : '';
+const lines = content === '' ? [] : content.split(/\r?\n/);
 for (const [name, value] of Object.entries(values)) {
   const index = lines.findIndex((line) => line.startsWith(`${name}=`));
   if (index >= 0) lines[index] = `${name}=${value}`;
   else lines.push(`${name}=${value}`);
 }
-writeFileSync(ENV_FILE, lines.filter((line, i) => line !== '' || i < lines.length - 1).join('\n') + '\n');
+writeFileSync(ENV_FILE, lines.join('\n') + '\n');
 
 console.log(`${ENV_FILE} aktualisiert: ${url}`);
