@@ -36,6 +36,11 @@ Lieblingsfoto festlegen, damit meine Freunde wissen, wer ich bin.
   - gespeichert in `profiles` (`display_name`, `bio`, `pronouns`,
     `avatar_path`, `favorite_photo_path`) und im privaten Storage-Bucket
     `profile-images` unter `<user_id>/avatar.jpg` bzw. `<user_id>/favorite.jpg`
+  - `avatar_path` ist entweder `null` oder genau `<eigene id>/avatar.jpg`,
+    `favorite_photo_path` entweder `null` oder genau `<eigene id>/favorite.jpg`.
+    Die App erzeugt die Pfade nur aus der eigenen ID; die Datenbank erzwingt
+    die Regel zusätzlich (Check-Constraint), damit kein Profil auf fremde
+    Dateien zeigen kann
   - Bilder werden über Signed URLs mit 1 Stunde Gültigkeit (`3600` s) angezeigt
 
 ## Akzeptanzkriterien
@@ -71,7 +76,9 @@ Lieblingsfoto festlegen, damit meine Freunde wissen, wer ich bin.
 - Pronomen genau 30 Zeichen -> gespeichert; 31 -> abgelehnt (App und Datenbank)
 - Bio oder Pronomen geleert oder nur Leerzeichen -> am Rand getrimmt, in der
   Datenbank `null`, im Profil nicht angezeigt
-- Noch kein Profilbild -> Platzhalter mit dem ersten Buchstaben des Anzeigenamens
+- Noch kein Profilbild -> Platzhalter mit dem ersten Buchstaben des
+  getrimmten Anzeigenamens in Großbuchstaben („saskia“ -> „S“); ist der
+  getrimmte Name leer, wird „?“ angezeigt
 - Noch kein Lieblingsfoto -> Bereich wird nicht angezeigt
 - Upload schlägt fehl (z. B. keine Verbindung) -> Fehlermeldung; das bisherige
   Bild und die übrigen Profilwerte bleiben unverändert
@@ -96,6 +103,9 @@ Lieblingsfoto festlegen, damit meine Freunde wissen, wer ich bin.
   Verbundene
 - Als Angreifer lösche ich ein Bild im Ordner eines anderen Nutzers ->
   von der Storage-`DELETE`-Policy abgelehnt (pgTAP)
+- Als Angreifer setze ich per API `avatar_path` oder `favorite_photo_path`
+  auf die Datei eines anderen Nutzers (z. B. `<fremde id>/avatar.jpg`) oder
+  auf einen beliebigen anderen Pfad -> von der Datenbank abgelehnt (pgTAP)
 - Als Angreifer setze ich per API `is_admin = true` oder schreibe eine Bio
   mit 10.000 Zeichen -> von Rechtevergabe bzw. Check-Constraint abgelehnt (pgTAP)
 - Als Angreifer lade ich eine HTML- oder SVG-Datei als Profilbild hoch ->
@@ -128,4 +138,8 @@ Freigegeben von Björn Bernhardt am 04.12.2026.
 
 Änderungen nach der Freigabe: Datum, was, warum.
 
-- ...
+- 04.12.2026: Bildpfade dürfen nur auf den eigenen Ordner zeigen (App und
+  Datenbank) und neuer Missbrauchsfall dazu – Lücke im Review der Tests
+  gefunden (ein Profil hätte auf fremde Dateien zeigen können).
+- 04.12.2026: Platzhalter ohne Profilbild präzisiert (Großbuchstabe, „?“ bei
+  leerem Namen) – die Tests hatten das angenommen, die Spec sagte es nicht.
