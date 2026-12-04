@@ -10,8 +10,11 @@ applyTo: "supabase/**"
   ausdrückliche Policies. `revoke all ... from anon, authenticated;` und dann
   nur die nötigen Rechte vergeben (bei Bedarf spaltenweise).
 - Funktionen mit `security definer` immer mit `set search_path = ''` und
-  voll qualifizierten Namen (`public.tabelle`); `execute` für `public`/`anon`
-  entziehen, wenn sie nicht direkt aufgerufen werden sollen.
+  voll qualifizierten Namen (`public.tabelle`).
+- Trigger- und Hilfsfunktionen, die nicht per RPC aufgerufen werden sollen:
+  `revoke execute ... from public, anon, authenticated;` – sonst sind sie über
+  PostgREST für eingeloggte Nutzer aufrufbar. Nur Funktionen, die die App
+  bewusst per RPC aufruft, bekommen `grant execute ... to authenticated;`.
 - Fachregeln als SQL-Funktionen, die RLS-Policies und Trigger aufrufen –
   nicht in TypeScript nachbauen.
 - Zeitabhängige Funktionen bekommen `p_now timestamptz default now()`.

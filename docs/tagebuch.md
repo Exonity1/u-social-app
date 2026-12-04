@@ -182,7 +182,9 @@ weil diese Informationen erst nach und nach kamen.
 aktuellen Stand von `.github/copilot-instructions.md`, `AGENTS.md`, `README.md`
 und `docs/spec.md`, um das Repository vor der Umsetzung der Fach-Stories auf
 den vollständigen Stand der Kurs-Bordmittel zu bringen und den Projektstand
-gegen die Abgabe-Prüfliste zu prüfen.
+gegen die Abgabe-Prüfliste zu prüfen. Agentenmodus mit Zugriff auf den
+Projektordner, Modell Claude Opus 5.5; Review des Pull Requests durch ein
+anderes Modell (Gemini 4 Neon in Antigravity).
 
 **Ergebnis:** Werkzeugübergreifende `AGENTS.md` mit Einrichtungs-, Prüf- und
 Grenzregeln („Nicht ohne Rückfrage“), pfadspezifische

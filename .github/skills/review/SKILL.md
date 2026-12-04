@@ -1,7 +1,7 @@
 ---
 name: review
 description: "Prüft den Diff eines Story-Branches gegen Spec-Datei, Architektur, Instructions und Definition of Done und gibt eine Befundliste aus. Nur auf Anforderung, ändert nichts."
-argument-hint: "Branch und Spec-Datei, z. B. feature/story-2-qr docs/specs/02-qr-verbindung.md"
+argument-hint: "Branch und ggf. Spec-Datei, z. B. feature/story-2-qr docs/specs/02-qr-verbindung.md"
 disable-model-invocation: true
 ---
 Du reviewst einen Story-Branch. Ändere keinen Code und keine Datei.
@@ -9,7 +9,12 @@ Du reviewst einen Story-Branch. Ändere keinen Code und keine Datei.
 1. Änderungen ermitteln: `git diff main...<Branch>` und `git log main..<Branch> --oneline`.
    Jede geänderte Datei vollständig lesen, nicht nur die geänderten Zeilen.
 2. Maßstab lesen: die angegebene Spec-Datei, `docs/architektur.md`,
-   `.github/copilot-instructions.md` und die Definition of Done im `README.md`.
+   `.github/copilot-instructions.md`, die Definition of Done im `README.md`
+   und – bei Änderungen unter `supabase/` – `.github/instructions/supabase.instructions.md`.
+   Branch ohne Spec-Datei (`chore/<name>`): Die Punkte 3.1 und 3.2 entfallen.
+   Prüfe stattdessen, ob Doku, Instructions, `AGENTS.md`, Skills und DoD
+   zueinander und zum Repository passen (Befehle, Pfade, Regeln) und ob eine
+   Regel einer anderen widerspricht.
 3. Prüfen, in dieser Reihenfolge:
    1. Testdateien: neu, gelöscht, abgeschwächt, übersprungen? Gibt es in der
       Historie einen Commit mit roten Tests vor der Implementierung? Wurden
