@@ -58,7 +58,7 @@ erDiagram
 | `reports` | reporter_id, target_type, target_id, reason, snapshot, status | eindeutig je Melder und Ziel; Snapshot sichert Beweise |
 | `moderation_actions` | admin_id, user_id, action, report_id, created_at | warn / delete_content / delete_account |
 
-Storage-Buckets: `avatars` (für Verbundene lesbar), `media` (Pfad
+Storage-Buckets: `profile-images` (Profilbild und Lieblingsfoto, für Verbundene lesbar), `media` (Pfad
 `author_id/post_id/datei`, Lesen nur bei `can_see_post`), `evidence` (nur Admins).
 
 Fachregeln als Datenbankobjekte: `can_see_post()`, Prüfung der Ablaufdauer auf
