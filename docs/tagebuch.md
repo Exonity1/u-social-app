@@ -368,3 +368,80 @@ Zwei-Geräte-Test:
 **Nächstes Mal:** Missbrauchsfälle schon beim Schreiben der Spec direkt gegen
 jeden Parameter der Schnittstelle prüfen – insbesondere Testhilfen wie `p_now`
 niemals ungeprüft über die API freigeben.
+
+### 05.12.2026 -- Story 3: Kreise verwalten (Test-first mit zwei Modellen)
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** Story 3, Branch `feature/story-3-kreise` – Spec `5772476`,
+rote Tests `9930a9f`, Implementierung `7deeb63`, Review-Korrekturen `1a35195`
+
+**An den Agenten gegeben:** Wie bei Story 2 mit zwei Modellen in getrennten
+Sitzungen: Claude Opus 5.5 hat die Spec-Datei `docs/specs/03-kreise-verwalten.md`
+entworfen und die Implementierung geschrieben; Gemini 4 Neon (in Antigravity)
+hat in einer eigenen Sitzung allein auf Basis der Spec die pgTAP- und
+Jest-Tests abgeleitet und später das Zweitmodell-Review durchgeführt.
+
+**Ergebnis:** Bereich „Dein Kreis“ auf dem Freundesprofil mit direktem
+Speichern, eigene Seite „Kreise umbenennen“ (Standardnamen bei leerem Feld)
+und Freundesliste sortiert nach letztem Kontakt inklusive eigenem Kreisnamen je
+Person (weiterhin ohne Gesamtzahl). Datenbank-Migration mit `last_contact_at`
+auf `connections`, spaltenweisem Update-Recht nur für `circle_level` und neuer
+Tabelle `circle_names` mit RLS und Trim-Trigger. Alle 57 Jest-Tests und 120
+pgTAP-Tests sind grün (davon 33 für Story 3).
+
+**Entscheidung:** Übernommen, mit eigenen Entscheidungen bei Spec, Test-Review
+und Zweitmodell-Review:
+
+1. **Spec-Arbeit (`5772476`):** Vor der Freigabe habe ich mir genau erklären
+   lassen, wie die Einsortierung gespeichert wird (zwei Zeilen pro Freundschaft,
+   jede Seite sieht nur ihre eigene) und wie die Oberfläche aussieht. Die drei
+   offenen Fragen habe ich selbst entschieden: `last_contact_at` schon jetzt
+   anlegen, den eigenen Kreisnamen in der Freundesliste anzeigen, keinen
+   Kreis-Filter. Beim eigenen Abgleich mit `docs/architektur.md` fiel auf, dass
+   Tabellenname (`circles` vs. `circle_names`) und Spalten nicht mehr passten
+   und auch die Zeile zu `qr_tokens` veraltet war – beides wurde nachgezogen.
+   Zusätzlich habe ich den Missbrauchsfall „fremde Kreisnamen löschen“ ergänzt.
+2. **Test-Review vor dem roten Commit (`9930a9f`):** Im Review fiel auf, dass
+   der Missbrauch über `UPDATE owner_id` in `circle_names` fehlte – jemand
+   hätte eigene Kreisnamen einer anderen Person „zuschieben“ können. Der Test
+   wurde ergänzt; daraus folgte die Entscheidung, nur `name` änderbar zu machen
+   und in der App ohne Upsert (`insert`/`update`/`delete`) zu speichern. Test 31
+   aus `qr_connect.test.sql` wurde wie in der Spec dokumentiert bewusst auf
+   `friend_id` umgestellt (ehrlich festgehalten: er ist vor und nach der
+   Implementierung grün).
+3. **Ehrliche Rot-Phase (`9930a9f`):** In Jest waren 7 Tests rot; pgTAP brach
+   nach 1 von 33 Tests ab, weil `public.circle_names` noch fehlte.
+4. **Implementierung (`7deeb63`):** Keine Testdatei wurde verändert. Weil die
+   Migration aus Story 2 bereits gemergt ist und nicht geändert werden darf,
+   wurde `connect_via_qr` über eine neue Migration per `create or replace` um
+   `last_contact_at` ergänzt.
+5. **Handytest mit zwei Geräten im LAN:** Geprüft wurden Geheimhaltung der
+   Einsortierung, Grenzen bei 30/31 Zeichen, Flugmodus und schnelles
+   Umschalten – dabei trat kein Fehler auf.
+6. **Zweitmodell-Review (Gemini, frischer Kontext, `1a35195`):** Das zweite
+   Modell fand zwei echte Fehler, die weder die Tests noch der Handytest
+   gezeigt hatten:
+   - **Teilfehler beim Speichern der Kreisnamen:** Brach das Speichern nach dem
+     ersten Kreis ab, blieb der bisherige Stand im State veraltet – jeder
+     weitere Versuch scheiterte mit `23505` (Primary-Key-Konflikt).
+   - **Wettlauf beim schnellen Umschalten:** Zwei schnelle Klicks auf
+     verschiedene Kreise schickten parallele Anfragen, die sich überholen
+     konnten. Lokal im LAN war das nicht sichtbar, weil die Antworten zu
+     schnell kamen.
+
+   Beide Fehler und fünf kleinere Hinweise habe ich übernommen. Befund 8
+   (zusätzlicher Test für das Ändern von `circle_level` in `circle_names`) habe
+   ich bewusst verworfen, weil das keine Sicherheitswirkung hätte. Damit zeigt
+   sich dasselbe Muster wie beim Deadlock in Story 2: Das Zweitmodell findet
+   gezielt Fehler bei Gleichzeitigkeit und Teilfehlern.
+7. **Beobachtung nach dem Handytest:** Danach schlug pgTAP-Test 10 aus Story 2
+   lokal fehl, weil er alle Zeilen in `connections` zählte und die Verbindungen
+   vom Handytest noch in der lokalen Datenbank lagen. Nach `npm run db:reset`
+   war er wieder grün; in der CI tritt das nicht auf. Die Lehre daraus: Tests
+   sollten nicht von einer leeren Datenbank ausgehen.
+
+**Nächstes Mal:** Beim manuellen Test gezielt ein langsames Netz simulieren
+(z. B. über die Android-Entwickleroptionen oder Flugmodus mitten im Speichern),
+weil lokale Antworten zu schnell sind, um Races zu zeigen – und pgTAP-Tests
+immer auf die eigenen Testpersonen einschränken, statt ganze Tabellen zu zählen.

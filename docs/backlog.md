@@ -47,9 +47,12 @@ Als Nutzer möchte ich Freunde in die Kreise Close Friends, Friends und
 Bekannte einsortieren und die Kreise umbenennen, damit ich steuern kann,
 wer was sieht.
 
-- [ ] Die Freundesliste ist nach letztem Kontakt sortiert und zeigt keine Gesamtzahl.
-- [ ] Niemand kann lesen, in welchem Kreis er selbst bei anderen steht – weder in der App noch per direkter Datenbankabfrage (pgTAP).
-- [ ] Umbenannte Kreisnamen sind nur für die eigene Person sichtbar.
+Spezifikation mit den verbindlichen Akzeptanzkriterien, Randfällen und
+Missbrauchsfällen: [`docs/specs/03-kreise-verwalten.md`](specs/03-kreise-verwalten.md)
+
+- [x] Die Freundesliste ist nach letztem Kontakt sortiert und zeigt keine Gesamtzahl.
+- [x] Niemand kann lesen, in welchem Kreis er selbst bei anderen steht – weder in der App noch per direkter Datenbankabfrage (pgTAP).
+- [x] Umbenannte Kreisnamen sind nur für die eigene Person sichtbar.
 
 ## 4 -- Text-Post mit Sichtbarkeit und Ablauf
 
