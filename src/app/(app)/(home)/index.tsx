@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -49,26 +49,31 @@ export default function HomeScreen() {
     }, [session, load]),
   );
 
+  async function removePost(userId: string, post: Post) {
+    setDeletingId(post.id);
+    try {
+      await deletePost(post.id);
+      // Sofort aus der Liste nehmen: Scheitert das Nachladen, bleibt der gelöschte Post nicht stehen.
+      setPosts((previous) => previous?.filter((p) => p.id !== post.id) ?? null);
+      await load(userId);
+    } catch {
+      setError('Der Post konnte nicht gelöscht werden. Versuch es gleich noch einmal.');
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   function confirmDelete(userId: string, post: Post) {
-    Alert.alert('Bist du dir sicher?', 'Der Post wird für alle entfernt.', [
+    const title = 'Bist du dir sicher?';
+    const message = 'Der Post wird für alle entfernt.';
+    // Alert.alert zeigt im Browser nichts an; dort die Rückfrage des Browsers.
+    if (Platform.OS === 'web') {
+      if (window.confirm(`${title} ${message}`)) removePost(userId, post);
+      return;
+    }
+    Alert.alert(title, message, [
       { text: 'Abbrechen', style: 'cancel' },
-      {
-        text: 'Löschen',
-        style: 'destructive',
-        onPress: async () => {
-          setDeletingId(post.id);
-          try {
-            await deletePost(post.id);
-            // Sofort aus der Liste nehmen: Scheitert das Nachladen, bleibt der gelöschte Post nicht stehen.
-            setPosts((previous) => previous?.filter((p) => p.id !== post.id) ?? null);
-            await load(userId);
-          } catch {
-            setError('Der Post konnte nicht gelöscht werden. Versuch es gleich noch einmal.');
-          } finally {
-            setDeletingId(null);
-          }
-        },
-      },
+      { text: 'Löschen', style: 'destructive', onPress: () => removePost(userId, post) },
     ]);
   }
 
@@ -83,6 +88,9 @@ export default function HomeScreen() {
             <Text style={styles.title}>Start</Text>
             <Button title="Neuer Post" onPress={() => router.push('/new-post')} />
             {error && <Notice tone="error">{error}</Notice>}
+            {error && posts === null && session && (
+              <Button title="Erneut versuchen" variant="quiet" onPress={() => load(session.user.id)} />
+            )}
           </View>
         }
         ListEmptyComponent={

@@ -21,9 +21,15 @@ export function trimPostBody(raw: string): string {
   return raw.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
 }
 
+// Zählt Unicode-Zeichen wie char_length in Postgres; .length würde ein Emoji
+// oft doppelt zählen und früher blockieren als die Datenbank.
+export function countPostChars(raw: string): number {
+  return [...trimPostBody(raw)].length;
+}
+
 // null = gültig.
 export function validatePostBody(raw: string): string | null {
-  const length = trimPostBody(raw).length;
+  const length = countPostChars(raw);
   if (length === 0) return 'Schreib zuerst etwas.';
   if (length > MAX_POST_BODY_LENGTH) return `Ein Post darf höchstens ${MAX_POST_BODY_LENGTH} Zeichen lang sein.`;
   return null;

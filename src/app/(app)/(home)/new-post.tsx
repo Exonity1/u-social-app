@@ -15,6 +15,7 @@ import {
   MAX_POST_BODY_LENGTH,
   POST_DURATIONS,
   type PostDuration,
+  countPostChars,
   trimPostBody,
   validatePostBody,
 } from '@/lib/posts';
@@ -66,7 +67,7 @@ export default function NewPostScreen() {
     }
   }
 
-  const length = trimPostBody(body).length;
+  const length = countPostChars(body);
 
   return (
     <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
