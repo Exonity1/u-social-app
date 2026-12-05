@@ -139,4 +139,4 @@ Freigegeben von Björn Bernhardt am 05.12.2026.
 
 Änderungen nach der Freigabe: Datum, was, warum.
 
-- ...
+- 05.12.2026: `p_now` wird nur beachtet, wenn der Aufruf nicht über die API kommt (Tests, SQL-Konsole). Über PostgREST gilt immer die Serverzeit. Warum: Sonst könnte ein Client mit einer alten Zeit einen abgelaufenen Code einlösen, was dem Missbrauchsfall „Screenshot“ widerspricht. Neuer pgTAP-Test dafür: API-Aufruf (`request.method` gesetzt) mit alter `p_now` wird mit `token_expired` abgelehnt.

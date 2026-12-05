@@ -4,7 +4,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 
-select plan(37);
+select plan(39);
 
 -- Testdaten: drei Nutzer (Björn, Saskia, Clara)
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -409,10 +409,46 @@ select throws_ok(
   'qr_tokens ist für eingeloggte Nutzer nicht lesbar'
 );
 
+-- Test 34: Missbrauchsfall Screenshot – Einlösen mit alter p_now über die API (PostgREST setzt request.method)
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}', true);
+
+insert into _tokens (label, value)
+values ('t_api_old', public.create_qr_token('2026-12-05 12:00:00+00'::timestamptz));
+
+select set_config('request.method', 'POST', true);
+select set_config('request.jwt.claims', '{"sub": "33333333-3333-3333-3333-333333333333", "role": "authenticated"}', true);
+
+select throws_matching(
+  $$ select public.connect_via_qr((select value from _tokens where label = 't_api_old'), '2026-12-05 12:00:10+00'::timestamptz) $$,
+  'token_expired',
+  'API-Aufruf ignoriert altes p_now: abgelaufenes Token wird mit token_expired abgelehnt'
+);
+
+-- Test 35: Missbrauchsfall – Token mit p_now in der Zukunft über die API nutzt trotzdem Serverzeit now()
+select set_config('request.jwt.claims', '{"sub": "22222222-2222-2222-2222-222222222222", "role": "authenticated"}', true);
+
+insert into _tokens (label, value)
+values ('t_api_future', public.create_qr_token('2099-01-01 00:00:00+00'::timestamptz));
+
+reset role;
+
+select is(
+  (select created_at = now() and expires_at = now() + interval '30 seconds'
+   from public.qr_tokens
+   where user_id = '22222222-2222-2222-2222-222222222222'
+   order by created_at desc
+   limit 1),
+  true,
+  'API-Aufruf ignoriert künftiges p_now: Token erhält Serverzeit now() und 30 s Gültigkeit'
+);
+
+select set_config('request.method', '', true);
+
 -- Anonyme Besucher (ohne Login)
 set local role anon;
 
--- Test 34: create_qr_token ohne Login verweigert
+-- Test 36: create_qr_token ohne Login verweigert
 select throws_ok(
   $$ select public.create_qr_token('2026-12-05 12:10:00+00'::timestamptz) $$,
   '42501',
@@ -420,7 +456,7 @@ select throws_ok(
   'create_qr_token ist ohne Login nicht aufrufbar'
 );
 
--- Test 35: connect_via_qr ohne Login verweigert
+-- Test 37: connect_via_qr ohne Login verweigert
 select throws_ok(
   $$ select public.connect_via_qr(repeat('a', 64), '2026-12-05 12:10:00+00'::timestamptz) $$,
   '42501',
@@ -428,7 +464,7 @@ select throws_ok(
   'connect_via_qr ist ohne Login nicht aufrufbar'
 );
 
--- Test 36: connections ohne Login nicht lesbar
+-- Test 38: connections ohne Login nicht lesbar
 select throws_ok(
   $$ select * from public.connections $$,
   '42501',
@@ -436,7 +472,7 @@ select throws_ok(
   'connections ist ohne Login nicht lesbar'
 );
 
--- Test 37: qr_tokens ohne Login nicht lesbar
+-- Test 39: qr_tokens ohne Login nicht lesbar
 select throws_ok(
   $$ select * from public.qr_tokens $$,
   '42501',
