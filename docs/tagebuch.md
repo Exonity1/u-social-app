@@ -445,3 +445,84 @@ und Zweitmodell-Review:
 (z. B. über die Android-Entwickleroptionen oder Flugmodus mitten im Speichern),
 weil lokale Antworten zu schnell sind, um Races zu zeigen – und pgTAP-Tests
 immer auf die eigenen Testpersonen einschränken, statt ganze Tabellen zu zählen.
+
+### 05.12.2026 -- Story 4: Text-Post mit Sichtbarkeit und Ablauf (Test-first mit zwei Modellen)
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** Story 4, Branch `feature/story-4-text-post` – Spec `b65c93d`,
+rote Tests `d202600`, Implementierung `84c882e`, Review-Korrekturen `a202c64`
+
+**An den Agenten gegeben:** Wie bei Story 2 und 3 mit zwei Modellen in
+getrennten Sitzungen: Claude Opus 5.5 hat die Spec `docs/specs/04-text-post.md`
+entworfen und die Implementierung geschrieben; Gemini 4 Neon (in Antigravity)
+hat in einer eigenen Sitzung allein auf Basis der Spec die pgTAP- und
+Jest-Tests abgeleitet sowie das Review durchgeführt (inkl. frischem
+Zweitmodell-Review nach dem Implementierungs-Commit).
+
+**Ergebnis:** Tab „Start“ mit Liste der sichtbaren Posts, Seite „Neuer Post“
+(Text bis 1000 Zeichen, „Sichtbar für“, „Verblasst nach“), eigene Posts mit
+„Sichtbar für …“, „verblasst in …“ und Löschen mit Rückfrage; „Ausloggen“ ins
+Profil verschoben. Migration mit `posts`, `post_audiences`, `create_post` und
+`can_see_post()` – damit ist Fachregel 2 (Ablauf) vollständig und Fachregel 1
+(Sichtbarkeit) bis auf Blockierung (Story 9) und Ausblenden (Story 10)
+umgesetzt. 86 Jest-Tests und 163 pgTAP-Tests grün (davon 43 für Story 4).
+
+**Entscheidung:** Übernommen, mit eigenen Entscheidungen bei Spec, Test-Review
+und den Reviews vor und nach dem Commit:
+
+1. **Spec-Arbeit (`b65c93d`):** Claude hat im Spec-Entwurf erkannt, dass eine
+   Spalte `max_circle` direkt in `posts` die geheime Einsortierung aushebeln würde: Wer
+   einen Post sieht, könnte daraus seinen Kreis beim Autor ableiten, weil RLS
+   nur Zeilen und keine Spalten filtert. Ich habe die Auslagerung in die eigene
+   Tabelle `post_audiences` (nur für den Autor lesbar) geprüft und übernommen.
+   Die offenen Fragen habe ich selbst entschieden: Liste direkt im Tab „Start“
+   und „Ausloggen“ dafür ins Profil verschieben, Grenze 1000 Zeichen mit dem
+   Grundsatz „Regeln leben in Postgres“, sowie Löschen mit Rückfrage. Vor der
+   Freigabe habe ich eindeutige Zeitstufen für „vor …“ und „verblasst in …“
+   verlangt, damit die Jest-Tests keine stillen Annahmen treffen, und die
+   Entscheidung ins Entscheidungsprotokoll übernehmen lassen.
+2. **Test-Review vor dem roten Commit (`d202600`):** Beim Prüfen der
+   Gemini-Tests durch Claude fehlte ausgerechnet der Test, auf dem das
+   Sicherheitsdesign beruht: `hasnt_column('public', 'posts', 'max_circle')`.
+   Zusätzlich wurde ergänzt, dass `post_audiences` nicht direkt gelöscht werden
+   kann. Positiv: Gemini hat die Lehre aus Test 10 (Story 3) direkt umgesetzt
+   und zählt in allen pgTAP-Tests nur noch die eigenen Testdaten.
+3. **Ehrliche Rot-Phase (`d202600`):** In Jest waren 28 Tests rot; pgTAP brach
+   nach 3 von 43 Tests ab, weil `public.posts` noch fehlte. Der Wächter-Test
+   `hasnt_column` war dabei schon vor der Implementierung grün (ohne Tabelle
+   gibt es auch keine Spalte) und schlägt erst an, falls `max_circle` später
+   irrtümlich in `posts` eingebaut wird.
+4. **Implementierung (`84c882e`):** Keine Testdatei wurde verändert. Die
+   Ablaufregel steht doppelt in Postgres – in `create_post` und zusätzlich als
+   Check-Constraint (`posts_expires_at_matches`). `can_see_post` prüft nur für
+   die eingeloggte Person (`auth.uid()`), damit niemand fremde Kreise erraten
+   kann. `effective_now` aus Story 2 wurde direkt wiederverwendet, sodass die
+   `p_now`-Lücke von Anfang an geschlossen war.
+5. **Review vor dem Commit (Gemini):** Noch vor dem Commit fanden sich drei
+   Randfälle in der App: paralleles Löschen mehrerer Posts überschrieb
+   `deletingId`, ein erfolgreich gelöschter Post blieb bei anschließendem
+   Ladefehler im State stehen, und ein schneller Doppeltipp auf „Posten“ im
+   selben Frame konnte vor dem Re-Render doppelt senden (ohne diesen Fix wäre
+   der Doppeltipp-Randfall aus der Spec nur halb erfüllt gewesen). Alle drei
+   wurden direkt vor `84c882e` behoben. Den Client-Filter über die Geräteuhr
+   bei `expires_at` habe ich bewusst gelassen und im Code dokumentiert.
+6. **Handytest mit zwei Geräten im LAN:** Geprüft wurden Sichtbarkeit für
+   Kreis 1 und Kreis 3, nachträglicher Kreiswechsel, Löschen mit „Abbrechen“
+   und Bestätigen sowie die Textgrenzen – alles lief einwandfrei.
+7. **Zweitmodell-Review im frischen Kontext (Gemini, `a202c64`):** Diesmal
+   gab es keinen Befund mehr zu Logik, Sicherheit, Gleichzeitigkeit oder
+   Teilfehlern. Gefunden wurden drei Praxis-Lücken: Die Lösch-Rückfrage fehlte
+   im Browser (`Alert.alert` greift im Web nicht), bei einem Ladefehler fehlte
+   ein „Erneut versuchen“-Button, und App und Postgres zählten Emojis
+   unterschiedlich (UTF-16 `.length` vs. Unicode-Codepoints in `char_length()`
+   – genau der Fall, der in Story 3 als Testidee aufkam). Alle drei Punkte habe
+   ich übernommen, die Geräteuhr-Frage bewusst auf Story 5/15 verschoben. Die
+   Fehlerklassen aus Story 2 und 3 waren diesmal schon vor dem Review
+   abgefangen – die Lehren haben gewirkt.
+
+**Nächstes Mal:** Bei jeder neuen Tabellenspalte sofort prüfen, wer die Zeile
+sehen darf und ob die Spalte etwas verrät, das diese Personen nicht wissen
+dürfen (RLS schützt nur Zeilen). Längenregeln zwischen App und Datenbank immer
+einheitlich nach Unicode-Zeichen statt `.length` zählen – und wenn Web als
+Testweg im README steht, neue Interaktionen auch kurz im Browser prüfen.

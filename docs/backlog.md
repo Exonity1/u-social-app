@@ -60,9 +60,12 @@ Als Nutzerin möchte ich einen Text-Post schreiben, der bis zu einem
 gewählten Kreis sichtbar ist und nach 24 h, 72 h oder 7 Tagen verblasst,
 damit ich ohne Druck teilen kann.
 
-- [ ] Nur die Dauern 24, 72 und 168 Stunden werden akzeptiert; `expires_at` = Erstellzeit + Dauer (pgTAP, inkl. Grenze genau zum Ablaufzeitpunkt).
-- [ ] Ein Post ist nur für verbundene Personen sichtbar, deren Kreis höchstens dem gewählten Kreis entspricht; der Autor sieht seinen Post immer (pgTAP).
-- [ ] Wird ein Freund in einen äußeren Kreis verschoben, verliert er sofort den Zugriff auf Posts, die nur für innere Kreise bestimmt sind (pgTAP).
+Spezifikation mit den verbindlichen Akzeptanzkriterien, Randfällen und
+Missbrauchsfällen: [`docs/specs/04-text-post.md`](specs/04-text-post.md)
+
+- [x] Nur die Dauern 24, 72 und 168 Stunden werden akzeptiert; `expires_at` = Erstellzeit + Dauer (pgTAP, inkl. Grenze genau zum Ablaufzeitpunkt).
+- [x] Ein Post ist nur für verbundene Personen sichtbar, deren Kreis höchstens dem gewählten Kreis entspricht; der Autor sieht seinen Post immer (pgTAP).
+- [x] Wird ein Freund in einen äußeren Kreis verschoben, verliert er sofort den Zugriff auf Posts, die nur für innere Kreise bestimmt sind (pgTAP).
 
 ## 5 -- Chronologischer Feed
 
