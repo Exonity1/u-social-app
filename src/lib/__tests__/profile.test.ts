@@ -4,6 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   applyPronounPreset,
+  base64ToBytes,
   buildProfileImagePath,
   calculateResizeDimensions,
   getAvatarInitial,
@@ -130,5 +131,19 @@ describe('calculateResizeDimensions', () => {
   it('skaliert Bilder bis einschließlich 1600 px nicht neu', () => {
     expect(calculateResizeDimensions(1600, 1200)).toBeNull();
     expect(calculateResizeDimensions(800, 600)).toBeNull();
+  });
+});
+
+describe('base64ToBytes', () => {
+  it('dekodiert ASCII-Base64 in die erwarteten Bytes', () => {
+    expect(base64ToBytes('SGVsbG8=')).toEqual(new Uint8Array([72, 101, 108, 108, 111]));
+  });
+
+  it('liefert für einen leeren String ein leeres Uint8Array', () => {
+    expect(base64ToBytes('')).toEqual(new Uint8Array([]));
+  });
+
+  it('dekodiert Bytes über 127 korrekt (z. B. JPEG-Header)', () => {
+    expect(base64ToBytes('/9j/')).toEqual(new Uint8Array([255, 216, 255]));
   });
 });
