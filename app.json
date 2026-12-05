@@ -38,6 +38,14 @@
         {
           "photosPermission": "U social braucht Zugriff auf deine Fotos, damit du ein Profilbild und ein Lieblingsfoto wählen kannst."
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "U social braucht die Kamera, damit du den QR-Code einer anderen Person scannen kannst.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "experiments": {

@@ -1,0 +1,88 @@
+import { Image } from 'expo-image';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Avatar } from '@/components/avatar';
+import { Notice } from '@/components/ui';
+import { colors } from '@/constants/colors';
+import { type FriendProfile, loadFriendProfile } from '@/lib/friends-api';
+import { getSignedImageUrl } from '@/lib/profile-api';
+import { formatConnectedSince } from '@/lib/qr';
+import { useSession } from '@/lib/session';
+
+type State =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'loaded'; profile: FriendProfile; avatarUrl: string | null; favoriteUrl: string | null };
+
+// Profil einer verbundenen Person, nur lesen.
+export default function FriendProfileScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { session } = useSession();
+  const [state, setState] = useState<State>({ status: 'loading' });
+  const [favoriteFailed, setFavoriteFailed] = useState(false);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!session || !id) return;
+      loadFriendProfile(session.user.id, id)
+        .then(async (profile) => {
+          if (!profile) {
+            setState({ status: 'error', message: 'Dieses Profil kannst du nicht sehen.' });
+            return;
+          }
+          const [avatarUrl, favoriteUrl] = await Promise.all([
+            getSignedImageUrl(profile.avatar_path),
+            getSignedImageUrl(profile.favorite_photo_path),
+          ]);
+          setState({ status: 'loaded', profile, avatarUrl, favoriteUrl });
+        })
+        .catch(() => setState({ status: 'error', message: 'Das Profil konnte nicht geladen werden.' }));
+    }, [session, id]),
+  );
+
+  if (state.status !== 'loaded') {
+    return (
+      <View style={styles.center}>
+        {state.status === 'error' ? (
+          <Notice tone="error">{state.message}</Notice>
+        ) : (
+          <ActivityIndicator color={colors.textMuted} />
+        )}
+      </View>
+    );
+  }
+
+  const { profile, avatarUrl, favoriteUrl } = state;
+  return (
+    <ScrollView contentContainerStyle={styles.content}>
+      <View style={styles.info}>
+        <Avatar uri={avatarUrl} name={profile.display_name} size={112} />
+        <Text style={styles.name}>{profile.display_name}</Text>
+        {profile.pronouns && <Text style={styles.muted}>{profile.pronouns}</Text>}
+        {profile.bio && <Text style={styles.bio}>{profile.bio}</Text>}
+        <Text style={styles.muted}>Kennt ihr euch seit {formatConnectedSince(profile.connectedAt)}</Text>
+      </View>
+      {favoriteUrl && !favoriteFailed && (
+        <Image
+          source={{ uri: favoriteUrl }}
+          style={styles.favorite}
+          contentFit="contain"
+          accessibilityLabel={`Lieblingsfoto von ${profile.display_name}`}
+          onError={() => setFavoriteFailed(true)}
+        />
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
+  content: { padding: 24, gap: 20 },
+  info: { alignItems: 'center', gap: 6 },
+  name: { color: colors.text, fontSize: 26, fontWeight: '700', textAlign: 'center', marginTop: 8 },
+  muted: { color: colors.textMuted, fontSize: 15 },
+  bio: { color: colors.text, fontSize: 16, lineHeight: 23, textAlign: 'center', marginVertical: 6 },
+  favorite: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: colors.surface },
+});
