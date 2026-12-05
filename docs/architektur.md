@@ -32,6 +32,7 @@ erDiagram
     profiles ||--o{ qr_tokens : erzeugt
     profiles ||--o{ blocks : blockiert
     profiles ||--o{ posts : schreibt
+    posts ||--|| post_audiences : "nur für Autor"
     posts ||--o| meetups : "bei Typ meetup"
     posts ||--o{ meetup_responses : erhält
     posts ||--o{ comments : erhält
@@ -49,7 +50,8 @@ erDiagram
 | `connections` | owner_id, friend_id, circle_level, connected_at, last_contact_at | gerichtet, zwei Zeilen pro Freundschaft; nur `owner_id = auth.uid()` lesbar, nur `circle_level` änderbar; `last_contact_at` setzt die Datenbank (Sortierung der Freundesliste) |
 | `qr_tokens` | token_hash, user_id, created_at, expires_at, used_at, used_by | nur SHA-256-Hash; 30 s gültig, einmal verwendbar, App erneuert alle 25 s; für Nutzer nicht lesbar |
 | `blocks` | blocker_id, blocked_id | löscht bestehende Verbindungen |
-| `posts` | id, author_id, type, body, media_path, max_circle, duration_hours, created_at, expires_at, hidden_at | Typen: text, image, video, audio, meetup |
+| `posts` | id, author_id, type, body, media_path, duration_hours, created_at, expires_at, hidden_at | Typen: text, image, video, audio, meetup; Anlegen nur über `create_post`; `media_path` und `hidden_at` kommen mit Story 6 bzw. 10 |
+| `post_audiences` | post_id, max_circle | nur für den Autor lesbar, damit Betrachter nicht auf ihren Kreis schließen können; `can_see_post()` liest sie intern |
 | `meetups` | post_id, location_name, starts_at | Zusatzdaten für Treffen-Posts |
 | `meetup_responses` | post_id, user_id, response | Zusagen für alle sichtbar, Absagen nur für den Autor |
 | `comments` | id, post_id, author_id, body, created_at, hidden_at | sichtbar für alle, die den Post sehen |
@@ -120,3 +122,8 @@ Ausblenden. Zeitabhängige Funktionen bekommen einen Parameter `p_now` (Standard
 | 05.12.2026 | Kreisnamen in eigener Tabelle `circle_names`; keine Zeile = Standardname, Zurücksetzen = Zeile löschen; nur der Name ist änderbar | Keine Standardnamen in der Datenbank nötig; `owner_id` kann man nicht umschreiben, um anderen Namen unterzuschieben (Lücke im Test-Review gefunden). Die App speichert deshalb per Löschen/Anlegen/Ändern statt per Upsert | Drei Pflichtzeilen pro Person beim Registrieren anlegen; Upsert mit Update-Recht auf alle Spalten |
 | 05.12.2026 | Sortierung „nach letztem Kontakt“ über die Spalte `last_contact_at` (Zeitstempel, kein Zähler), startet mit `connected_at`, wird ab Story 7/8 von der Datenbank gesetzt | Kriterium bleibt in Story 3, die Spalte ist schon da; die Datenbank zählt bewusst nicht, wie oft Kontakt war | Kriterium nach Story 7 verschieben; Kontakt-Zähler |
 | 05.12.2026 | Test 31 aus Story 2 („kein UPDATE auf `connections`“) bewusst auf „kein UPDATE von `friend_id`“ umgestellt | Mit Story 3 ist das Ändern des eigenen Kreises erlaubt; die Änderung steht in der Spec, damit es keine stille Teständerung ist | Test unverändert lassen – wäre mit Story 3 rot |
+| 05.12.2026 | Der gewählte Kreis eines Posts liegt nicht in `posts`, sondern in `post_audiences`, die nur der Autor lesen kann; Anlegen nur über `create_post`, Sichtbarkeit über `can_see_post()` | RLS filtert Zeilen, nicht Spalten: Wer einen Post sehen darf, könnte sonst `max_circle` lesen und daraus seinen Kreis beim Autor ableiten – die geheime Einsortierung wäre über einen Umweg ausgehebelt. Beim Spec-Entwurf zu Story 4 erkannt | `max_circle` als Spalte in `posts` (ursprüngliches Datenmodell); spaltenweises Leserecht – ginge nicht, weil der Autor die Spalte lesen muss, Betrachter aber nicht |
+| 05.12.2026 | Posts nur über die RPC-Funktion `create_post` anlegen, kein direktes `INSERT`/`UPDATE`; die Ablaufregel steht zusätzlich als Check-Constraint (`expires_at = created_at + Dauer`) | Autor, Zeitpunkt und Ablauf setzt die Datenbank; niemand kann sich einen Post mit eigenem `created_at` oder `expires_at` weit in der Zukunft anlegen, auch nicht an der App vorbei | Direktes `INSERT` mit Trigger und spaltenweisen Rechten |
+| 05.12.2026 | `can_see_post()` prüft nur für die eingeloggte Person (`auth.uid()`), ohne Parameter für eine andere Person; `p_now` wie in Story 2 nur außerhalb der API | Sonst könnte man per API abfragen, ob eine andere Person einen Post sieht, und so fremde Kreise erraten; die Lücke aus Story 2 ist von Anfang an geschlossen | `can_see_post(post_id, viewer_id, p_now)` mit frei wählbarer Betrachterin |
+| 05.12.2026 | Eigene Posts löschen mit Rückfrage; `post_audiences` hat kein Löschrecht und verschwindet nur mit dem Post (Fremdschlüssel) | Passt zu „ohne Druck teilen“; ein Post ohne Kreisangabe ist für niemanden außer dem Autor sichtbar | Kein Löschen; Löschen ohne Rückfrage |
+| 05.12.2026 | Posts im Tab „Start“ als vorläufige Liste, „Ausloggen“ in den Tab „Profil“ verschoben | Story 4 ist so am Handy prüfbar; Story 5 baut den richtigen Feed darauf auf | Anzeige erst mit Story 5 |

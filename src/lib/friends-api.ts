@@ -44,7 +44,7 @@ export async function connectViaQr(token: string): Promise<string> {
   return data;
 }
 
-async function signedUrls(paths: string[]): Promise<Map<string, string>> {
+export async function signedImageUrls(paths: string[]): Promise<Map<string, string>> {
   const urls = new Map<string, string>();
   if (paths.length === 0) return urls;
   const { data } = await supabase.storage
@@ -71,7 +71,7 @@ export async function listFriends(userId: string): Promise<Friend[]> {
 
   // Die Datenbank sortiert schon (Index); sortFriendsByContact hält die Regel zusätzlich getestet in der App fest.
   const rows = sortFriendsByContact(data).filter((row): row is FriendRow & { friend: NonNullable<FriendRow['friend']> } => !!row.friend);
-  const urls = await signedUrls(rows.flatMap((row) => (row.friend.avatar_path ? [row.friend.avatar_path] : [])));
+  const urls = await signedImageUrls(rows.flatMap((row) => (row.friend.avatar_path ? [row.friend.avatar_path] : [])));
 
   return rows.map((row) => ({
     id: row.friend.id,
