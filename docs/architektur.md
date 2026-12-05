@@ -27,7 +27,7 @@ flowchart TD
 ```mermaid
 erDiagram
     profiles ||--|| user_state : hat
-    profiles ||--|{ circles : definiert
+    profiles ||--o{ circle_names : benennt
     profiles ||--o{ connections : "owner"
     profiles ||--o{ qr_tokens : erzeugt
     profiles ||--o{ blocks : blockiert
@@ -45,9 +45,9 @@ erDiagram
 | --- | --- | --- |
 | `profiles` | id (= auth.users.id), display_name, bio, pronouns, avatar_path, favorite_photo_path, is_admin | Anzeigename nicht eindeutig; `is_admin` für Nutzer nicht änderbar |
 | `user_state` | user_id, feed_seen_at | getrennt vom Profil, weil Freunde das Profil lesen dürfen |
-| `circles` | owner_id, level (1–3), name | Standardnamen Close Friends / Friends / Bekannte, umbenennbar |
-| `connections` | owner_id, friend_id, circle_level, connected_at | gerichtet, zwei Zeilen pro Freundschaft; nur `owner_id = auth.uid()` lesbar |
-| `qr_tokens` | token_hash, user_id, expires_at, used_at | rotiert alle 30 s |
+| `circle_names` | owner_id, circle_level (1–3), name | nur eigene Namen; fehlt eine Zeile, gilt der Standardname Close Friends / Friends / Bekannte |
+| `connections` | owner_id, friend_id, circle_level, connected_at, last_contact_at | gerichtet, zwei Zeilen pro Freundschaft; nur `owner_id = auth.uid()` lesbar, nur `circle_level` änderbar; `last_contact_at` setzt die Datenbank (Sortierung der Freundesliste) |
+| `qr_tokens` | token_hash, user_id, created_at, expires_at, used_at, used_by | nur SHA-256-Hash; 30 s gültig, einmal verwendbar, App erneuert alle 25 s; für Nutzer nicht lesbar |
 | `blocks` | blocker_id, blocked_id | löscht bestehende Verbindungen |
 | `posts` | id, author_id, type, body, media_path, max_circle, duration_hours, created_at, expires_at, hidden_at | Typen: text, image, video, audio, meetup |
 | `meetups` | post_id, location_name, starts_at | Zusatzdaten für Treffen-Posts |
