@@ -64,9 +64,12 @@ export async function listFriends(userId: string): Promise<Friend[]> {
       'connected_at, last_contact_at, circle_level, friend:profiles!connections_friend_id_fkey(id, display_name, avatar_path)',
     )
     .eq('owner_id', userId)
+    .order('last_contact_at', { ascending: false })
+    .order('connected_at', { ascending: false })
     .returns<FriendRow[]>();
   if (error) throw error;
 
+  // Die Datenbank sortiert schon (Index); sortFriendsByContact hält die Regel zusätzlich getestet in der App fest.
   const rows = sortFriendsByContact(data).filter((row): row is FriendRow & { friend: NonNullable<FriendRow['friend']> } => !!row.friend);
   const urls = await signedUrls(rows.flatMap((row) => (row.friend.avatar_path ? [row.friend.avatar_path] : [])));
 

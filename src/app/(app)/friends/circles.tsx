@@ -35,24 +35,29 @@ export default function CircleNamesScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!session) return;
+      let active = true;
       loadCircleNames(session.user.id)
         .then((names) => {
+          if (!active) return;
           setError(null);
           setCurrent(names);
           setForm(toForm(names));
         })
-        .catch(() => setError('Deine Kreisnamen konnten nicht geladen werden.'));
+        .catch(() => active && setError('Deine Kreisnamen konnten nicht geladen werden.'));
+      return () => {
+        active = false;
+      };
     }, [session]),
   );
 
-  async function save(userId: string, names: CircleNames) {
+  async function save(userId: string) {
     const validationError = CIRCLE_LEVELS.map((level) => validateCircleName(form[level])).find(Boolean) ?? null;
     setError(validationError);
     if (validationError) return;
 
     setBusy(true);
     try {
-      await saveCircleNames(userId, names, form);
+      await saveCircleNames(userId, form);
       router.back();
     } catch {
       setError('Deine Kreisnamen konnten nicht gespeichert werden. Versuch es gleich noch einmal.');
@@ -81,7 +86,7 @@ export default function CircleNamesScreen() {
       ))}
       <Text style={styles.hint}>Leer lassen = Standardname. Nur du siehst deine Kreisnamen.</Text>
       {error && <Notice tone="error">{error}</Notice>}
-      <Button title="Speichern" onPress={() => save(session.user.id, current)} busy={busy} />
+      <Button title="Speichern" onPress={() => save(session.user.id)} busy={busy} />
     </ScrollView>
   );
 }

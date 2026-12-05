@@ -26,16 +26,21 @@ export default function FriendsScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!session) return;
+      let active = true;
       Promise.all([listFriends(session.user.id), loadCircleNames(session.user.id)])
         .then(([loaded, names]) => {
+          if (!active) return;
           setError(null);
           setFriends(loaded);
           setCircleNames(names);
         })
-        .catch(() => setError('Deine Freunde konnten nicht geladen werden.'));
+        .catch(() => active && setError('Deine Freunde konnten nicht geladen werden.'));
       // Die Erfolgsmeldung nur direkt nach dem Scannen zeigen. navigation.setParams
       // trifft genau diesen Screen (router.setParams träfe den neu fokussierten).
-      return () => navigation.setParams({ connected: undefined } as never);
+      return () => {
+        active = false;
+        navigation.setParams({ connected: undefined } as never);
+      };
     }, [session, navigation]),
   );
 

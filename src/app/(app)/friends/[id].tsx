@@ -32,12 +32,18 @@ export default function FriendProfileScreen() {
   // Wie in Avatar: die fehlgeschlagene URL merken, damit eine neue Signed URL wieder versucht wird.
   const [failedFavoriteUrl, setFailedFavoriteUrl] = useState<string | null>(null);
   const [circleError, setCircleError] = useState<string | null>(null);
+  // Während ein Kreis gespeichert wird, sind die Knöpfe gesperrt: So können sich
+  // zwei Anfragen nicht überholen und die Anzeige nicht auf einen Zwischenstand springen.
+  const [savingCircle, setSavingCircle] = useState(false);
 
   useFocusEffect(
     useCallback(() => {
       if (!session || !id) return;
+      // Verlässt man den Screen, darf eine noch laufende Anfrage den Zustand nicht mehr setzen.
+      let active = true;
       loadFriendProfile(session.user.id, id)
         .then(async (profile) => {
+          if (!active) return;
           if (!profile) {
             setState({ status: 'error', message: 'Dieses Profil kannst du nicht sehen.' });
             return;
@@ -47,10 +53,14 @@ export default function FriendProfileScreen() {
             getSignedImageUrl(profile.favorite_photo_path),
             loadCircleNames(session.user.id),
           ]);
+          if (!active) return;
           setCircleError(null);
           setState({ status: 'loaded', profile, avatarUrl, favoriteUrl, circleNames });
         })
-        .catch(() => setState({ status: 'error', message: 'Das Profil konnte nicht geladen werden.' }));
+        .catch(() => active && setState({ status: 'error', message: 'Das Profil konnte nicht geladen werden.' }));
+      return () => {
+        active = false;
+      };
     }, [session, id]),
   );
 
@@ -76,14 +86,17 @@ export default function FriendProfileScreen() {
   // Sofort anzeigen und speichern; schlägt das Speichern fehl, springt die Auswahl zurück.
   async function chooseCircle(userId: string, level: CircleLevel) {
     const previousLevel = profile.circleLevel;
-    if (level === previousLevel) return;
+    if (level === previousLevel || savingCircle) return;
     setCircleError(null);
+    setSavingCircle(true);
     setCircleLevel(level);
     try {
       await setFriendCircle(userId, profile.id, level);
     } catch {
       setCircleLevel(previousLevel);
       setCircleError('Der Kreis konnte nicht gespeichert werden. Versuch es gleich noch einmal.');
+    } finally {
+      setSavingCircle(false);
     }
   }
 
@@ -115,7 +128,8 @@ export default function FriendProfileScreen() {
                 <Pressable
                   key={level}
                   accessibilityRole="radio"
-                  accessibilityState={{ selected }}
+                  accessibilityState={{ checked: selected, disabled: savingCircle }}
+                  disabled={savingCircle}
                   onPress={() => chooseCircle(session.user.id, level)}
                   style={({ pressed }) => [
                     styles.segment,

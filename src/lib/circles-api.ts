@@ -20,12 +20,10 @@ export async function loadCircleNames(userId: string): Promise<CircleNames> {
 
 // Je Kreis: leer -> eigene Zeile löschen, sonst anlegen oder nur den Namen ändern.
 // Kein Upsert: Das bräuchte Update-Rechte auf owner_id und circle_level,
-// die bewusst niemand hat.
-export async function saveCircleNames(
-  userId: string,
-  current: CircleNames,
-  input: Record<CircleLevel, string>,
-): Promise<CircleNames> {
+// die bewusst niemand hat. Der Vergleich läuft gegen den aktuellen Stand in der
+// Datenbank: Scheitert ein Speichern nach der Hälfte, klappt der nächste Versuch.
+export async function saveCircleNames(userId: string, input: Record<CircleLevel, string>): Promise<void> {
+  const current = await loadCircleNames(userId);
   for (const level of CIRCLE_LEVELS) {
     const next = normalizeCircleName(input[level]);
     const previous = current[level] ?? null;
@@ -40,7 +38,6 @@ export async function saveCircleNames(
           : await table.update({ name: next }).eq('owner_id', userId).eq('circle_level', level);
     if (error) throw error;
   }
-  return loadCircleNames(userId);
 }
 
 export async function setFriendCircle(userId: string, friendId: string, level: CircleLevel): Promise<void> {
