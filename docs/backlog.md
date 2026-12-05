@@ -37,9 +37,9 @@ die sich wirklich getroffen haben.
 Spezifikation mit den verbindlichen Akzeptanzkriterien, Randfällen und
 Missbrauchsfällen: [`docs/specs/02-qr-verbindung.md`](specs/02-qr-verbindung.md)
 
-- [ ] Der QR-Code erneuert sich alle 25 Sekunden und ist 30 Sekunden gültig; ein abgelaufenes oder bereits benutztes Token wird abgelehnt (pgTAP).
-- [ ] Eine Verbindung mit sich selbst und eine doppelte Verbindung sind nicht möglich (pgTAP).
-- [ ] Nach dem Scan stehen beide im äußersten Kreis des jeweils anderen, und beide sehen „Kennt ihr euch seit <Datum>“.
+- [x] Der QR-Code erneuert sich alle 25 Sekunden und ist 30 Sekunden gültig; ein abgelaufenes oder bereits benutztes Token wird abgelehnt (pgTAP).
+- [x] Eine Verbindung mit sich selbst und eine doppelte Verbindung sind nicht möglich (pgTAP).
+- [x] Nach dem Scan stehen beide im äußersten Kreis des jeweils anderen, und beide sehen „Kennt ihr euch seit <Datum>“.
 
 ## 3 -- Kreise verwalten
 
