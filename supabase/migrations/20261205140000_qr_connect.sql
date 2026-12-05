@@ -96,6 +96,8 @@ $$;
 -- 5. Token einlösen. Die Zeile wird mit FOR UPDATE gesperrt: Scannen zwei
 --    Personen gleichzeitig, wartet die zweite und sieht danach used_at gesetzt
 --    (token_used). Die Prüfreihenfolge ist fest, die Fehlerschlüssel übersetzt die App.
+--    Eine Sperre pro Personenpaar verhindert Deadlocks, wenn sich zwei Personen
+--    gleichzeitig gegenseitig scannen.
 create function public.connect_via_qr(p_token text, p_now timestamptz default now())
 returns uuid
 language plpgsql
@@ -132,6 +134,14 @@ begin
   if v_now >= v_token.expires_at then
     raise exception 'token_expired';
   end if;
+
+  -- Paar-Sperre: Scannen sich zwei Personen gleichzeitig gegenseitig, wartet
+  -- die zweite Einlösung hier, sieht danach die Verbindung und bekommt
+  -- already_connected – statt eines Deadlocks beim Einfügen in umgekehrter Reihenfolge.
+  perform pg_advisory_xact_lock(
+    hashtextextended(least(v_me, v_token.user_id)::text || greatest(v_me, v_token.user_id)::text, 0)
+  );
+
   if exists (select 1 from public.connections where owner_id = v_me and friend_id = v_token.user_id) then
     raise exception 'already_connected';
   end if;

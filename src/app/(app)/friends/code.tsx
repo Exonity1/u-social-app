@@ -34,7 +34,11 @@ export default function MyCodeScreen() {
     useCallback(() => {
       refresh();
       const timer = setInterval(refresh, QR_ROTATION_INTERVAL_MS);
-      return () => clearInterval(timer);
+      return () => {
+        clearInterval(timer);
+        // Beim Zurückkehren keinen alten, evtl. abgelaufenen Code aufblitzen lassen.
+        setToken(null);
+      };
     }, [refresh]),
   );
 

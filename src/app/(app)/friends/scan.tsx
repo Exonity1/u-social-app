@@ -1,5 +1,5 @@
 import { CameraView, useCameraPermissions, type BarcodeScanningResult } from 'expo-camera';
-import { router } from 'expo-router';
+import { router, useIsFocused } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +10,8 @@ import { NOT_A_USOCIAL_CODE, parseQrPayload, translateQrConnectError } from '@/l
 
 export default function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
+  // Bleibt der Scanner beim Tabwechsel im Stack gemountet, soll die Kamera trotzdem aus sein.
+  const isFocused = useIsFocused();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Die Kamera meldet denselben Code viele Male pro Sekunde: nur den ersten verarbeiten.
@@ -67,12 +69,14 @@ export default function ScanScreen() {
 
   return (
     <View style={styles.screen}>
-      <CameraView
-        style={StyleSheet.absoluteFill}
-        facing="back"
-        barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-        onBarcodeScanned={busy || error ? undefined : handleScan}
-      />
+      {isFocused && (
+        <CameraView
+          style={StyleSheet.absoluteFill}
+          facing="back"
+          barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+          onBarcodeScanned={busy || error ? undefined : handleScan}
+        />
+      )}
       <View style={styles.overlay}>
         {busy && <ActivityIndicator color={colors.text} />}
         {error ? (

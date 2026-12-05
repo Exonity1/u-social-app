@@ -21,7 +21,8 @@ export default function FriendProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
   const [state, setState] = useState<State>({ status: 'loading' });
-  const [favoriteFailed, setFavoriteFailed] = useState(false);
+  // Wie in Avatar: die fehlgeschlagene URL merken, damit eine neue Signed URL wieder versucht wird.
+  const [failedFavoriteUrl, setFailedFavoriteUrl] = useState<string | null>(null);
 
   useFocusEffect(
     useCallback(() => {
@@ -64,13 +65,13 @@ export default function FriendProfileScreen() {
         {profile.bio && <Text style={styles.bio}>{profile.bio}</Text>}
         <Text style={styles.muted}>Kennt ihr euch seit {formatConnectedSince(profile.connectedAt)}</Text>
       </View>
-      {favoriteUrl && !favoriteFailed && (
+      {favoriteUrl && favoriteUrl !== failedFavoriteUrl && (
         <Image
           source={{ uri: favoriteUrl }}
           style={styles.favorite}
           contentFit="contain"
           accessibilityLabel={`Lieblingsfoto von ${profile.display_name}`}
-          onError={() => setFavoriteFailed(true)}
+          onError={() => setFailedFavoriteUrl(favoriteUrl)}
         />
       )}
     </ScrollView>
