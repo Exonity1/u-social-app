@@ -383,13 +383,13 @@ select throws_ok(
   'Direktes Anlegen einer Zeile in connections wird verweigert'
 );
 
--- Test 31: Direktes UPDATE auf connections ist in Story 2 verboten
+-- Test 31: Direktes UPDATE auf friend_id in connections ist verboten (circle_level ab Story 3 erlaubt)
 select throws_ok(
-  $$ update public.connections set circle_level = 1
+  $$ update public.connections set friend_id = '22222222-2222-2222-2222-222222222222'
      where owner_id = '33333333-3333-3333-3333-333333333333' $$,
   '42501',
   null,
-  'Direktes Ändern einer Zeile in connections wird verweigert'
+  'Direktes Ändern von friend_id in connections wird verweigert'
 );
 
 -- Test 32: Direktes DELETE auf connections ist in Story 2 verboten

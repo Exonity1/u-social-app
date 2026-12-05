@@ -27,7 +27,7 @@ flowchart TD
 ```mermaid
 erDiagram
     profiles ||--|| user_state : hat
-    profiles ||--|{ circles : definiert
+    profiles ||--o{ circle_names : benennt
     profiles ||--o{ connections : "owner"
     profiles ||--o{ qr_tokens : erzeugt
     profiles ||--o{ blocks : blockiert
@@ -45,9 +45,9 @@ erDiagram
 | --- | --- | --- |
 | `profiles` | id (= auth.users.id), display_name, bio, pronouns, avatar_path, favorite_photo_path, is_admin | Anzeigename nicht eindeutig; `is_admin` für Nutzer nicht änderbar |
 | `user_state` | user_id, feed_seen_at | getrennt vom Profil, weil Freunde das Profil lesen dürfen |
-| `circles` | owner_id, level (1–3), name | Standardnamen Close Friends / Friends / Bekannte, umbenennbar |
-| `connections` | owner_id, friend_id, circle_level, connected_at | gerichtet, zwei Zeilen pro Freundschaft; nur `owner_id = auth.uid()` lesbar |
-| `qr_tokens` | token_hash, user_id, expires_at, used_at | rotiert alle 30 s |
+| `circle_names` | owner_id, circle_level (1–3), name | nur eigene Namen; fehlt eine Zeile, gilt der Standardname Close Friends / Friends / Bekannte |
+| `connections` | owner_id, friend_id, circle_level, connected_at, last_contact_at | gerichtet, zwei Zeilen pro Freundschaft; nur `owner_id = auth.uid()` lesbar, nur `circle_level` änderbar; `last_contact_at` setzt die Datenbank (Sortierung der Freundesliste) |
+| `qr_tokens` | token_hash, user_id, created_at, expires_at, used_at, used_by | nur SHA-256-Hash; 30 s gültig, einmal verwendbar, App erneuert alle 25 s; für Nutzer nicht lesbar |
 | `blocks` | blocker_id, blocked_id | löscht bestehende Verbindungen |
 | `posts` | id, author_id, type, body, media_path, max_circle, duration_hours, created_at, expires_at, hidden_at | Typen: text, image, video, audio, meetup |
 | `meetups` | post_id, location_name, starts_at | Zusatzdaten für Treffen-Posts |
@@ -116,3 +116,7 @@ Ausblenden. Zeitabhängige Funktionen bekommen einen Parameter `p_now` (Standard
 | 05.12.2026 | Kreise erst ab Story 3 sichtbar, neue Verbindungen landen in Kreis 3 („Bekannte“); Blockieren und Entfernen erst in Story 9 | Story 2 bleibt klein und chronologisch; die Tabelle `connections` hat `circle_level` schon jetzt | Kreisauswahl direkt nach dem Scan; Blockieren schon in Story 2 |
 | 05.12.2026 | Die Person, die ihren Code zeigt, sieht die neue Verbindung beim Schließen des Codes (Liste lädt bei jedem Öffnen neu) | Kein Realtime nötig, keine Benachrichtigung – passt zu „healthy by design“ | Live-Benachrichtigung per Supabase Realtime |
 | 05.12.2026 | `p_now` in `create_qr_token` und `connect_via_qr` gilt nur außerhalb der API (Tests, SQL-Konsole); über PostgREST (`request.method` gesetzt) gilt immer die Serverzeit | Lücke bei der Implementierung gefunden: Ein Client hätte mit einer alten Zeit einen abgelaufenen Screenshot-Code einlösen oder mit einer Zeit in der Zukunft länger gültige Codes erzeugen können. Signatur und pgTAP-Tests bleiben gleich | `p_now` ganz entfernen – dann ließen sich die Grenzfälle (12:00:29.999) nicht mehr exakt testen; `p_now` ungeprüft übernehmen (Spec-Stand bei der Freigabe) |
+| 05.12.2026 | Kreis ändern per direktem `UPDATE` mit spaltenweisem Recht (`grant update (circle_level)`) und RLS auf eigene Zeilen statt einer RPC-Funktion | Die Regel steckt trotzdem vollständig in Postgres; `friend_id`, `connected_at` und `last_contact_at` bleiben gesperrt, sonst könnte man sich ohne QR-Code verbinden oder die Sortierung fälschen | RPC `set_circle(friend_id, level)` |
+| 05.12.2026 | Kreisnamen in eigener Tabelle `circle_names`; keine Zeile = Standardname, Zurücksetzen = Zeile löschen; nur der Name ist änderbar | Keine Standardnamen in der Datenbank nötig; `owner_id` kann man nicht umschreiben, um anderen Namen unterzuschieben (Lücke im Test-Review gefunden). Die App speichert deshalb per Löschen/Anlegen/Ändern statt per Upsert | Drei Pflichtzeilen pro Person beim Registrieren anlegen; Upsert mit Update-Recht auf alle Spalten |
+| 05.12.2026 | Sortierung „nach letztem Kontakt“ über die Spalte `last_contact_at` (Zeitstempel, kein Zähler), startet mit `connected_at`, wird ab Story 7/8 von der Datenbank gesetzt | Kriterium bleibt in Story 3, die Spalte ist schon da; die Datenbank zählt bewusst nicht, wie oft Kontakt war | Kriterium nach Story 7 verschieben; Kontakt-Zähler |
+| 05.12.2026 | Test 31 aus Story 2 („kein UPDATE auf `connections`“) bewusst auf „kein UPDATE von `friend_id`“ umgestellt | Mit Story 3 ist das Ändern des eigenen Kreises erlaubt; die Änderung steht in der Spec, damit es keine stille Teständerung ist | Test unverändert lassen – wäre mit Story 3 rot |

@@ -1,6 +1,7 @@
-// Supabase-Zugriffe für Story 2 (QR-Code erzeugen und einlösen, Freundesliste, Freundesprofil).
+// Supabase-Zugriffe für Story 2 und 3 (QR-Code erzeugen und einlösen, Freundesliste, Freundesprofil).
 // Die Regeln selbst prüft die Datenbank (connect_via_qr, RLS auf connections, profiles und Storage).
 
+import { type CircleLevel, isCircleLevel, sortFriendsByContact } from '@/lib/circles';
 import { PROFILE_IMAGE_BUCKET, PROFILE_SIGNED_URL_TTL_SECONDS } from '@/lib/profile';
 import type { Profile } from '@/lib/profile-api';
 import { translateQrConnectError } from '@/lib/qr';
@@ -11,12 +12,18 @@ export type Friend = {
   displayName: string;
   avatarUrl: string | null;
   connectedAt: string;
+  circleLevel: CircleLevel;
 };
 
-export type FriendProfile = Profile & { connectedAt: string };
+export type FriendProfile = Profile & { connectedAt: string; circleLevel: CircleLevel };
+
+// Fällt ein unerwarteter Wert an, lieber den äußersten Kreis anzeigen.
+const toCircleLevel = (value: number): CircleLevel => (isCircleLevel(value) ? value : 3);
 
 type FriendRow = {
   connected_at: string;
+  last_contact_at: string;
+  circle_level: number;
   friend: { id: string; display_name: string; avatar_path: string | null } | null;
 };
 
@@ -49,17 +56,21 @@ async function signedUrls(paths: string[]): Promise<Map<string, string>> {
   return urls;
 }
 
-// Eigene Verbindungen, die neueste zuerst. Der Kreis wird in Story 2 nicht geladen.
+// Eigene Verbindungen, sortiert nach letztem Kontakt (Story 3), mit der eigenen Einsortierung.
 export async function listFriends(userId: string): Promise<Friend[]> {
   const { data, error } = await supabase
     .from('connections')
-    .select('connected_at, friend:profiles!connections_friend_id_fkey(id, display_name, avatar_path)')
+    .select(
+      'connected_at, last_contact_at, circle_level, friend:profiles!connections_friend_id_fkey(id, display_name, avatar_path)',
+    )
     .eq('owner_id', userId)
+    .order('last_contact_at', { ascending: false })
     .order('connected_at', { ascending: false })
     .returns<FriendRow[]>();
   if (error) throw error;
 
-  const rows = data.filter((row): row is FriendRow & { friend: NonNullable<FriendRow['friend']> } => !!row.friend);
+  // Die Datenbank sortiert schon (Index); sortFriendsByContact hält die Regel zusätzlich getestet in der App fest.
+  const rows = sortFriendsByContact(data).filter((row): row is FriendRow & { friend: NonNullable<FriendRow['friend']> } => !!row.friend);
   const urls = await signedUrls(rows.flatMap((row) => (row.friend.avatar_path ? [row.friend.avatar_path] : [])));
 
   return rows.map((row) => ({
@@ -67,6 +78,7 @@ export async function listFriends(userId: string): Promise<Friend[]> {
     displayName: row.friend.display_name,
     avatarUrl: row.friend.avatar_path ? (urls.get(row.friend.avatar_path) ?? null) : null,
     connectedAt: row.connected_at,
+    circleLevel: toCircleLevel(row.circle_level),
   }));
 }
 
@@ -75,7 +87,7 @@ export async function loadFriendProfile(userId: string, friendId: string): Promi
   const [connection, profile] = await Promise.all([
     supabase
       .from('connections')
-      .select('connected_at')
+      .select('connected_at, circle_level')
       .eq('owner_id', userId)
       .eq('friend_id', friendId)
       .maybeSingle(),
@@ -88,5 +100,9 @@ export async function loadFriendProfile(userId: string, friendId: string): Promi
   if (connection.error) throw connection.error;
   if (profile.error) throw profile.error;
   if (!connection.data || !profile.data) return null;
-  return { ...profile.data, connectedAt: connection.data.connected_at };
+  return {
+    ...profile.data,
+    connectedAt: connection.data.connected_at,
+    circleLevel: toCircleLevel(connection.data.circle_level),
+  };
 }

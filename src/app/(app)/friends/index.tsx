@@ -6,6 +6,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { Button, Notice } from '@/components/ui';
 import { colors } from '@/constants/colors';
+import { type CircleNames, getCircleName } from '@/lib/circles';
+import { loadCircleNames } from '@/lib/circles-api';
 import { type Friend, listFriends } from '@/lib/friends-api';
 import { CONNECTED_MESSAGE, formatConnectedSince } from '@/lib/qr';
 import { useSession } from '@/lib/session';
@@ -16,6 +18,7 @@ export default function FriendsScreen() {
   const { connected } = useLocalSearchParams<{ connected?: string }>();
   const navigation = useNavigation();
   const [friends, setFriends] = useState<Friend[] | null>(null);
+  const [circleNames, setCircleNames] = useState<CircleNames>({});
   const [error, setError] = useState<string | null>(null);
 
   // Bei jedem Fokus neu laden: So erscheint eine neue Verbindung auch bei der
@@ -23,15 +26,21 @@ export default function FriendsScreen() {
   useFocusEffect(
     useCallback(() => {
       if (!session) return;
-      listFriends(session.user.id)
-        .then((loaded) => {
+      let active = true;
+      Promise.all([listFriends(session.user.id), loadCircleNames(session.user.id)])
+        .then(([loaded, names]) => {
+          if (!active) return;
           setError(null);
           setFriends(loaded);
+          setCircleNames(names);
         })
-        .catch(() => setError('Deine Freunde konnten nicht geladen werden.'));
+        .catch(() => active && setError('Deine Freunde konnten nicht geladen werden.'));
       // Die Erfolgsmeldung nur direkt nach dem Scannen zeigen. navigation.setParams
       // trifft genau diesen Screen (router.setParams träfe den neu fokussierten).
-      return () => navigation.setParams({ connected: undefined } as never);
+      return () => {
+        active = false;
+        navigation.setParams({ connected: undefined } as never);
+      };
     }, [session, navigation]),
   );
 
@@ -52,6 +61,7 @@ export default function FriendsScreen() {
                 <Button title="Code scannen" onPress={() => router.push('/friends/scan')} />
               </View>
             </View>
+            <Button title="Kreise umbenennen" variant="quiet" onPress={() => router.push('/friends/circles')} />
             {connected === '1' && <Notice tone="info">{CONNECTED_MESSAGE}</Notice>}
             {error && <Notice tone="error">{error}</Notice>}
           </View>
@@ -76,7 +86,10 @@ export default function FriendsScreen() {
               <Text style={styles.name} numberOfLines={1}>
                 {item.displayName}
               </Text>
-              <Text style={styles.since}>Kennt ihr euch seit {formatConnectedSince(item.connectedAt)}</Text>
+              <Text style={styles.since}>
+                Kennt ihr euch seit {formatConnectedSince(item.connectedAt)} ·{' '}
+                {getCircleName(item.circleLevel, circleNames)}
+              </Text>
             </View>
           </Pressable>
         )}
