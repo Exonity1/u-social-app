@@ -1,5 +1,4 @@
 // Reine UI-Logik für Story 3 (Kreise verwalten), ohne Supabase-Zugriff.
-// Gerüst für Test-first: Implementierung folgt nach dem roten Test-Commit.
 // Spezifikation: docs/specs/03-kreise-verwalten.md
 
 export const CIRCLE_LEVELS = [1, 2, 3] as const;
@@ -13,20 +12,42 @@ export const DEFAULT_CIRCLE_NAMES: Record<CircleLevel, string> = {
   3: 'Bekannte',
 };
 
-export function getCircleName(_level: CircleLevel, _customNames: Partial<Record<CircleLevel, string>>): string {
-  throw new Error('Not implemented');
+export type CircleNames = Partial<Record<CircleLevel, string>>;
+
+// Wie in der Datenbank: nur Leerzeichen, Tabs und Zeilenumbrüche am Rand.
+function trimCircleName(raw: string): string {
+  return raw.replace(/^[ \t\r\n]+|[ \t\r\n]+$/g, '');
 }
 
-export function validateCircleName(_raw: string): string | null {
-  throw new Error('Not implemented');
+export function isCircleLevel(value: number): value is CircleLevel {
+  return (CIRCLE_LEVELS as readonly number[]).includes(value);
 }
 
-export function normalizeCircleName(_raw: string): string | null {
-  throw new Error('Not implemented');
+export function getCircleName(level: CircleLevel, customNames: CircleNames): string {
+  return customNames[level] ?? DEFAULT_CIRCLE_NAMES[level];
 }
 
+// null = gültig. Leer ist gültig und bedeutet „zurück zum Standardnamen“.
+export function validateCircleName(raw: string): string | null {
+  if (trimCircleName(raw).length > MAX_CIRCLE_NAME_LENGTH) {
+    return `Ein Kreisname darf höchstens ${MAX_CIRCLE_NAME_LENGTH} Zeichen lang sein.`;
+  }
+  return null;
+}
+
+// Getrimmter Name oder null für „eigenen Namen löschen, Standard verwenden“.
+export function normalizeCircleName(raw: string): string | null {
+  const trimmed = trimCircleName(raw);
+  return trimmed === '' ? null : trimmed;
+}
+
+// Neuester Kontakt oben, bei Gleichstand die neuere Verbindung. Gibt eine Kopie zurück.
 export function sortFriendsByContact<T extends { last_contact_at: string; connected_at: string }>(
-  _friends: readonly T[],
+  friends: readonly T[],
 ): T[] {
-  throw new Error('Not implemented');
+  const time = (iso: string) => new Date(iso).getTime();
+  return [...friends].sort(
+    (a, b) =>
+      time(b.last_contact_at) - time(a.last_contact_at) || time(b.connected_at) - time(a.connected_at),
+  );
 }

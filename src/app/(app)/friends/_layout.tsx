@@ -16,6 +16,7 @@ export default function FriendsLayout() {
       <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="code" options={{ title: 'Mein Code' }} />
       <Stack.Screen name="scan" options={{ title: 'Code scannen' }} />
+      <Stack.Screen name="circles" options={{ title: 'Kreise umbenennen' }} />
       <Stack.Screen name="[id]" options={{ title: '' }} />
     </Stack>
   );
