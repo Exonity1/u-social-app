@@ -1,5 +1,7 @@
-// Reine UI-Logik für Story 1 (Profil bearbeiten).
-// Gerüst für Test-first: Implementierung folgt nach dem roten Test-Commit.
+// Reine UI-Logik für Story 1 (Profil bearbeiten), ohne Supabase-Zugriff.
+// Spezifikation: docs/specs/01-profil-bearbeiten.md
+
+import { MAX_DISPLAY_NAME_LENGTH } from '@/lib/validation';
 
 export const MAX_BIO_LENGTH = 300;
 export const MAX_PRONOUNS_LENGTH = 30;
@@ -23,30 +25,69 @@ export type NormalizedProfileInput = {
   pronouns: string | null;
 };
 
-export function validateProfileForm(_input: ProfileFormInput): string | null {
-  throw new Error('Not implemented');
+// Zählt Zeichen wie Postgres (char_length): Emojis zählen als ein Zeichen.
+function characterCount(value: string): number {
+  return Array.from(value).length;
 }
 
-export function normalizeProfileInput(_input: ProfileFormInput): NormalizedProfileInput {
-  throw new Error('Not implemented');
+export function normalizeProfileInput(input: ProfileFormInput): NormalizedProfileInput {
+  const bio = input.bio.trim();
+  const pronouns = input.pronouns.trim();
+  return {
+    display_name: input.displayName.trim(),
+    bio: bio === '' ? null : bio,
+    pronouns: pronouns === '' ? null : pronouns,
+  };
 }
 
-export function applyPronounPreset(_current: string, _preset: string): string {
-  throw new Error('Not implemented');
+// Grenzen gelten nach dem Trimmen – wie in der Datenbank.
+export function validateProfileForm(input: ProfileFormInput): string | null {
+  const { display_name, bio, pronouns } = normalizeProfileInput(input);
+  if (display_name === '') return 'Wie sollen deine Freunde dich sehen? Gib einen Anzeigenamen ein.';
+  if (characterCount(display_name) > MAX_DISPLAY_NAME_LENGTH) {
+    return `Der Anzeigename darf höchstens ${MAX_DISPLAY_NAME_LENGTH} Zeichen lang sein.`;
+  }
+  if (bio !== null && characterCount(bio) > MAX_BIO_LENGTH) {
+    return `Die Bio darf höchstens ${MAX_BIO_LENGTH} Zeichen lang sein.`;
+  }
+  if (pronouns !== null && characterCount(pronouns) > MAX_PRONOUNS_LENGTH) {
+    return `Die Pronomen dürfen höchstens ${MAX_PRONOUNS_LENGTH} Zeichen lang sein.`;
+  }
+  return null;
 }
 
-export function getAvatarInitial(_displayName: string): string {
-  throw new Error('Not implemented');
+// Die Schnellauswahl ersetzt den Feldinhalt, statt etwas anzuhängen.
+export function applyPronounPreset(_current: string, preset: string): string {
+  return preset;
 }
 
-export function buildProfileImagePath(_userId: string, _kind: ProfileImageKind): string {
-  throw new Error('Not implemented');
+export function getAvatarInitial(displayName: string): string {
+  const [first] = Array.from(displayName.trim());
+  return first === undefined ? '?' : first.toLocaleUpperCase('de-DE');
 }
 
+// Wandelt Base64 in Bytes um. Der Upload nutzt das statt fetch() auf die lokale
+// Datei, weil fetch() unter Android dafür keinen brauchbaren Inhalt liefert
+// (hochgeladen wurden nur 14 Byte).
+export function base64ToBytes(base64: string): Uint8Array {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+export function buildProfileImagePath(userId: string, kind: ProfileImageKind): string {
+  return `${userId}/${kind}.jpg`;
+}
+
+// Neue Maße, wenn die längste Kante größer als maxEdge ist; sonst null (nicht skalieren).
 export function calculateResizeDimensions(
-  _width: number,
-  _height: number,
-  _maxEdge = PROFILE_IMAGE_MAX_EDGE,
+  width: number,
+  height: number,
+  maxEdge = PROFILE_IMAGE_MAX_EDGE,
 ): { width: number; height: number } | null {
-  throw new Error('Not implemented');
+  const longestEdge = Math.max(width, height);
+  if (longestEdge <= maxEdge) return null;
+  const scale = maxEdge / longestEdge;
+  return { width: Math.round(width * scale), height: Math.round(height * scale) };
 }

@@ -1,7 +1,23 @@
-import { Stack } from 'expo-router';
+import { Tabs } from 'expo-router/js-tabs';
 
 import { colors } from '@/constants/colors';
 
 export default function AppLayout() {
-  return <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }} />;
+  return (
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.background },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarActiveTintColor: colors.accent,
+        tabBarInactiveTintColor: colors.textMuted,
+        // Nur Beschriftungen, keine Symbole und keine Zähler (Badges).
+        tabBarIcon: () => null,
+        tabBarIconStyle: { display: 'none' },
+        tabBarLabelStyle: { fontSize: 15, fontWeight: '600' },
+      }}>
+      <Tabs.Screen name="index" options={{ title: 'Start' }} />
+      <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
+    </Tabs>
+  );
 }

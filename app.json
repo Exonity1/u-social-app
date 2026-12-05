@@ -32,6 +32,12 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "U social braucht Zugriff auf deine Fotos, damit du ein Profilbild und ein Lieblingsfoto wählen kannst."
+        }
       ]
     ],
     "experiments": {
