@@ -26,6 +26,7 @@ import {
   saveOwnProfile,
 } from '@/lib/profile-api';
 import { useSession } from '@/lib/session';
+import { supabase } from '@/lib/supabase';
 import { MAX_DISPLAY_NAME_LENGTH } from '@/lib/validation';
 
 type ImageUrls = Record<ProfileImageKind, string | null>;
@@ -82,7 +83,15 @@ export default function ProfileScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.center}>
-          {error ? <Notice tone="error">{error}</Notice> : <ActivityIndicator color={colors.textMuted} />}
+          {error ? (
+            <>
+              <Notice tone="error">{error}</Notice>
+              {/* Ausloggen muss auch gehen, wenn das Profil nicht lädt. */}
+              <Button title="Ausloggen" variant="quiet" onPress={() => supabase.auth.signOut()} />
+            </>
+          ) : (
+            <ActivityIndicator color={colors.textMuted} />
+          )}
         </View>
       </SafeAreaView>
     );
@@ -250,7 +259,11 @@ export default function ProfileScreen() {
             <Button title="Abbrechen" variant="quiet" onPress={cancelEditing} disabled={busy} />
           </View>
         ) : (
-          <Button title="Profil bearbeiten" variant="quiet" onPress={() => startEditing(profile)} />
+          <>
+            <Button title="Profil bearbeiten" variant="quiet" onPress={() => startEditing(profile)} />
+            {/* Seit Story 4 hier statt im Tab „Start“. */}
+            <Button title="Ausloggen" variant="quiet" onPress={() => supabase.auth.signOut()} />
+          </>
         )}
       </ScrollView>
     </SafeAreaView>
