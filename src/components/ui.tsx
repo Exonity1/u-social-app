@@ -32,11 +32,12 @@ export function Subtitle({ children }: PropsWithChildren) {
   return <Text style={styles.subtitle}>{children}</Text>;
 }
 
-export function Field({ label, ...props }: TextInputProps & { label: string }) {
+export function Field({ label, style, ...props }: TextInputProps & { label: string }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput placeholderTextColor={colors.textMuted} style={styles.input} {...props} />
+      {/* Zusätzliche Stile ergänzen den Feldstil, statt ihn zu ersetzen. */}
+      <TextInput placeholderTextColor={colors.textMuted} {...props} style={[styles.input, style]} />
     </View>
   );
 }
@@ -51,20 +52,28 @@ export function Button({
   title,
   onPress,
   busy = false,
+  disabled = false,
   variant = 'primary',
 }: {
   title: string;
   onPress: () => void;
   busy?: boolean;
+  disabled?: boolean;
   variant?: 'primary' | 'quiet';
 }) {
   const primary = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={busy}
+      disabled={busy || disabled}
+      accessibilityState={{ disabled: busy || disabled, busy }}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, primary ? styles.buttonPrimary : styles.buttonQuiet, pressed && { opacity: 0.8 }]}>
+      style={({ pressed }) => [
+        styles.button,
+        primary ? styles.buttonPrimary : styles.buttonQuiet,
+        pressed && { opacity: 0.8 },
+        disabled && { opacity: 0.4 },
+      ]}>
       {busy ? (
         <ActivityIndicator color={primary ? colors.accentText : colors.text} />
       ) : (

@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 
 import { Button, Notice, Screen, Subtitle, Title } from '@/components/ui';
 import { useSession } from '@/lib/session';
@@ -9,18 +10,24 @@ export default function HomeScreen() {
   const [displayName, setDisplayName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!session) return;
-    supabase
-      .from('profiles')
-      .select('display_name')
-      .eq('id', session.user.id)
-      .single()
-      .then(({ data, error: queryError }) => {
-        if (queryError) setError('Dein Profil konnte nicht geladen werden.');
-        else setDisplayName(data.display_name);
-      });
-  }, [session]);
+  // Bei jedem Wechsel auf den Tab neu laden, damit ein geänderter Anzeigename sofort erscheint.
+  useFocusEffect(
+    useCallback(() => {
+      if (!session) return;
+      supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('id', session.user.id)
+        .single()
+        .then(({ data, error: queryError }) => {
+          if (queryError) setError('Dein Profil konnte nicht geladen werden.');
+          else {
+            setError(null);
+            setDisplayName(data.display_name);
+          }
+        });
+    }, [session]),
+  );
 
   return (
     <Screen>

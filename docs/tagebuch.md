@@ -206,3 +206,72 @@ tatsächlich nicht reicht.
 
 **Nächstes Mal:** Pfadspezifische Instructions und Review-Skill direkt nach dem
 Walking Skeleton einrichten, nicht erst in Woche 8.
+
+### 04.12.–05.12.2026 -- Story 1: Profil bearbeiten (Test-first mit zwei Modellen)
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** Story 1, Branch `feature/story-1-profil` – Spec `9a1acd1`
+und Präzisierung `c72aa23`, Abhängigkeiten `e6065be`, rote Tests `19052a6`,
+Implementierung `ad93a11`, Base64-Test `281fc15`
+
+**An den Agenten gegeben:** Zwei Modelle in getrennten Sitzungen (Woche 5:
+Tests und Implementierung getrennt): Claude Opus 5.5 hat die Spec-Datei
+`docs/specs/01-profil-bearbeiten.md` entworfen und später die Implementierung
+geschrieben. Gemini 4 Neon (in Antigravity) hat in einer eigenen Sitzung nur
+auf Basis der Spec die pgTAP- und Jest-Tests abgeleitet – und nach dem
+Android-Upload-Fix auch den Unit-Test für `base64ToBytes` ergänzt.
+
+**Ergebnis:** Tab-Navigation („Start“ und „Profil“), Profilansicht und
+Bearbeitungsformular mit Anzeigename, Bio, Pronomen (Freitext +
+Schnellauswahl), Profilbild (quadratisch zugeschnitten) und Lieblingsfoto inkl.
+Entfernen-Funktion. Datenbank-Migration mit Trim-/Null-Trigger,
+Pfad-Check-Constraints und privatem Storage-Bucket `profile-images` (nur
+`image/jpeg`, 5 MB, Signed URLs 1 h). Alle 29 Jest-Tests und 48 pgTAP-Tests
+sind grün; der manuelle SVG-Upload-Versuch wurde vom Bucket mit
+`Mime type image/svg+xml is not supported` abgelehnt.
+
+**Entscheidung:** Übernommen, aber mit mehreren eigenen Korrekturen und
+Nachweisen entlang des gesamten Ablaufs:
+
+1. **Test-Review vor dem roten Commit (`c72aa23`, `19052a6`):** Beim Prüfen der
+   generierten Tests fielen drei Dinge auf:
+   - Die Storage-Lösch-Tests wären am Supabase-Schutztrigger
+     `storage.protect_objects_delete` gescheitert. Statt der Vermutung des
+     Agenten zu glauben, habe ich das per SQL-Abfrage nachgewiesen und
+     `storage.allow_delete_query = 'true'` gezielt vor den `DELETE`-Tests
+     setzen lassen.
+   - Dabei fiel eine echte Sicherheitslücke auf: `avatar_path` und
+     `favorite_photo_path` hätten per API auf Dateien fremder Nutzer zeigen
+     können. Das führte zu einer dokumentierten Spec-Änderung nach der Freigabe
+     und eigenen Check-Constraints plus pgTAP-Tests (`23514`).
+   - Stille Annahmen der Tests beim Avatar-Platzhalter (Großbuchstabe, „?“ bei
+     leerem Namen) habe ich bewusst in die Spec übernommen, statt sie einfach
+     stehenzulassen.
+2. **Ehrliche Rot-Phase (`19052a6`):** In Jest waren 13 Tests rot; pgTAP brach
+   nach 5 Tests ab, und einige Längentests waren schon vorher grün, weil die
+   Check-Constraints seit Story 0 bestanden.
+3. **Implementierung ohne Teständerungen (`ad93a11`):** Der Agent hat keine
+   Testdatei angefasst und für die neue `ImageManipulator`-API in Expo SDK 58
+   direkt in `node_modules` nachgesehen, statt veraltete APIs aus dem
+   Trainingsstand zu raten (Woche 1: Cutoff Date). Bei den Storage-Policies
+   ging er strenger vor als die Spec (genau die zwei Dateinamen statt nur
+   eigener Ordner) – das habe ich geprüft und bewusst übernommen (siehe
+   Entscheidungsprotokoll in `docs/architektur.md`).
+4. **Manueller Test am Handy fand zwei Fehler trotz grüner Tests:**
+   - Der Bio-Text war schwarz auf dunklem Hintergrund, weil die übergebene
+     `style`-Prop in `Field` den Feldstil ersetzt statt ergänzt hatte.
+   - Nach einem App-Neustart waren hochgeladene Bilder weg: Per SQL-Abfrage
+     auf `storage.objects` zeigte sich, dass die Dateien nur 14 Byte groß waren
+     (`fetch()` auf lokale URIs unter Android). Statt eine neue Abhängigkeit
+     (`expo-file-system`) hinzuzufügen, wurde der Upload gezielt auf Base64 aus
+     `expo-image-manipulator` (`base64ToBytes`) umgestellt.
+5. **Test nachgezogen und mit Mutant geprüft (`281fc15`):** Den fehlenden
+   Unit-Test für `base64ToBytes` hat Gemini erst nach dem Fix geschrieben. Um
+   zu belegen, dass er wirklich prüft, habe ich den Mutanten `& 0x7f`
+   eingebaut: Erst der JPEG-Header-Testfall (`/9j/` → `[255, 216, 255]`, Bytes
+   über 127) hat den Mutanten eliminiert.
+
+**Nächstes Mal:** Plattform-spezifische Dinge wie Uploads unter Android früh
+mit einem echten Test am Gerät gegenprüfen – und bei nachträglich geschriebenen
+Tests direkt mit einem Mutanten prüfen, ob sie wirklich rot werden.

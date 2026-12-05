@@ -21,9 +21,12 @@ Datenbank, Tests, CI) einmal durchlaufen werden.
 Als Nutzer möchte ich Anzeigename, Bio, Pronomen, Profilbild und ein
 Lieblingsfoto festlegen, damit meine Freunde wissen, wer ich bin.
 
-- [ ] Die Änderungen werden gespeichert und sind nach einem Neustart weiterhin sichtbar.
-- [ ] Ein Nutzer kann nur sein eigenes Profil ändern, und `is_admin` kann er nicht selbst setzen (pgTAP).
-- [ ] Es werden weder Freundes- noch Postzahlen angezeigt.
+Spezifikation mit den verbindlichen Akzeptanzkriterien, Randfällen und
+Missbrauchsfällen: [`docs/specs/01-profil-bearbeiten.md`](specs/01-profil-bearbeiten.md)
+
+- [x] Die Änderungen werden gespeichert und sind nach einem Neustart weiterhin sichtbar.
+- [x] Ein Nutzer kann nur sein eigenes Profil ändern, und `is_admin` kann er nicht selbst setzen (pgTAP).
+- [x] Es werden weder Freundes- noch Postzahlen angezeigt.
 
 ## 2 -- Verbinden per QR-Code
 
