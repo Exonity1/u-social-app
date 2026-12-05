@@ -275,3 +275,96 @@ Nachweisen entlang des gesamten Ablaufs:
 **Nächstes Mal:** Plattform-spezifische Dinge wie Uploads unter Android früh
 mit einem echten Test am Gerät gegenprüfen – und bei nachträglich geschriebenen
 Tests direkt mit einem Mutanten prüfen, ob sie wirklich rot werden.
+
+### 05.12.2026 -- Story 2: Verbinden per QR-Code (Test-first mit zwei Modellen)
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** Story 2, Branch `feature/story-2-qr` – Spec `07411ee`,
+Abhängigkeiten `a0225db`, rote Tests `5b0db4c`, nachgezogener Test `ed0f00e`,
+Implementierung `8dcfee8`, Review-Korrekturen im anschließenden `fix`-Commit
+
+**An den Agenten gegeben:** Wieder zwei Modelle in getrennten Sitzungen wie bei
+Story 1: Claude Opus 5.5 hat die Spec-Datei `docs/specs/02-qr-verbindung.md`
+entworfen und die Implementierung geschrieben; Gemini 4 Neon (in Antigravity)
+hat in einer eigenen Sitzung allein auf Basis der Spec die pgTAP- und
+Jest-Tests abgeleitet sowie später den nachgezogenen Test für `effective_now`
+ergänzt.
+
+**Ergebnis:** Neuer Tab „Freunde“ mit „Mein Code“ (rotierender QR-Code), „Code
+scannen“, Freundesliste mit „Kennt ihr euch seit“ (ohne Gesamtzahl) und
+Freundesprofil zum Lesen. Datenbank-Migration mit `connections`, `qr_tokens`,
+den RPC-Funktionen `create_qr_token` und `connect_via_qr`, spaltenweisem
+Leserecht auf `profiles` und Storage-Leseregel für Verbundene. Alle 49
+Jest-Tests und 87 pgTAP-Tests sind grün (davon 39 für Story 2).
+
+**Entscheidung:** Übernommen, mit mehreren eigenen Nachschärfungen, einer
+gefundenen Sicherheitslücke in der eigenen Spec und einem realen
+Zwei-Geräte-Test:
+
+1. **Spec-Arbeit (`07411ee`):** Vor der Freigabe habe ich das Datumsformat
+   (`TT.MM.JJJJ`) und das genaue Token-Format (`64` Hex-Zeichen) nachgeschärft;
+   die festen Fehlerschlüssel (`token_invalid`, `token_expired`, `token_used`,
+   `token_own`, `already_connected`) und Kleinbuchstaben habe ich vom Agenten
+   übernommen. Blockieren habe ich bewusst in Story 9 und Kreise in Story 3
+   abgegrenzt. Meine Rückfrage, ob Profile an sich privat sind, führte zum
+   spaltenweisen Leserecht auf `profiles`, sodass `is_admin` für niemanden
+   direkt lesbar ist.
+2. **Test-Review vor dem roten Commit (`5b0db4c`):** Test 6 prüfte anfangs nur,
+   ob `token_hash` anders als das Token ist und wie 64 Hex-Zeichen aussieht –
+   eine Implementierung mit beliebigem Zufallswert wäre grün gewesen. Ich habe
+   den Test vor dem Commit auf den echten SHA-256-Vergleich umstellen lassen.
+   Gleichzeitiges Scannen zweier Personen ist in pgTAP (eine Transaktion) nicht
+   testbar und wurde bewusst im Code per `FOR UPDATE` gelöst.
+3. **Ehrliche Rot-Phase (`5b0db4c`):** In Jest waren 19 Tests rot; pgTAP brach
+   nach 2 von 37 Tests ab, weil `public.connections` noch fehlte.
+4. **Sicherheitslücke in der eigenen Spec (`8dcfee8`, `ed0f00e`):** Bei der
+   Implementierung fiel auf, dass `p_now` als Parameter vom Client kommt – ein
+   Angreifer hätte damit per API und alter Zeit einen abgelaufenen
+   Screenshot-Code einlösen oder mit einer Zukunftszeit einen länger gültigen
+   Code erzeugen können. Das widersprach dem Missbrauchsfall „Screenshot“ in
+   derselben Spec. Ich habe `public.effective_now` freigegeben (bei gesetztem
+   `request.method` über PostgREST gilt immer `now()`), die Änderung nach der
+   Freigabe in der Spec dokumentiert und Gemini die zwei fehlenden pgTAP-Tests
+   nachziehen lassen. Mit dem Mutanten `coalesce(p_now, now())` statt `now()`
+   habe ich belegt, dass beide Tests (34 und 35) rot werden – dasselbe Muster
+   wie bei `base64ToBytes` in Story 1.
+5. **Manueller Test mit zwei echten Android-Geräten im LAN:**
+   - Verbinden per QR-Code funktioniert, abgelaufene Codes werden abgelehnt,
+     und Änderungen an Profil oder Bildern sind beim verbundenen Gerät sofort
+     sichtbar.
+   - Bei zwei Geräten zeigte sich: `adb reverse` funktioniert ohne `-s` nur mit
+     einem Gerät; im LAN brauchte es die lokale IP, weil Expo sonst die
+     WSL-Adresse gewählt hat.
+   - **Sicherheitsbeobachtung:** Im LAN-Setup waren lokales Supabase und Studio
+     ohne Passwort im WLAN erreichbar – Punkt für die Sicherheitsanalyse in
+     Woche 8.
+6. **Kleinigkeiten:** Eine von ESLint gemeldete unnötige Hook-Abhängigkeit
+   (`attempt`) wurde entfernt; der Widerspruch zwischen Backlog (30 s
+   Erneuerung) und Spec (25 s Erneuerung) ist angeglichen.
+7. **Zweitmodell-Review (Gemini, frischer Kontext):** Sieben Befunde, davon
+   zwei Prozesshinweise (Tagebuch und Docs noch nicht committet) und ein Lob.
+   Die vier Code-Befunde habe ich alle übernommen (Details und Begründungen im
+   PR):
+   - **Deadlock bei gegenseitigem Scannen:** Scannen sich zwei Personen
+     gleichzeitig gegenseitig, fügen beide Einlösungen dieselben zwei Zeilen in
+     umgekehrter Reihenfolge ein und blockieren sich. Weder die Tests noch das
+     Selbst-Review hatten das gefunden. Gelöst mit einer Sperre pro
+     Personenpaar (`pg_advisory_xact_lock`): Die zweite Einlösung wartet und
+     bekommt sauber `already_connected`. Geminis Vorschlag (Einfügereihenfolge
+     sortieren) hätte auch funktioniert, wäre aber über den Fehlerpfad
+     `unique_violation` gelaufen.
+   - **Kamera läuft beim Tabwechsel weiter:** Der naheliegende Weg über die
+     Prop `active` von `CameraView` gilt laut `node_modules` nur für iOS;
+     deshalb wird die Kamera unter Android nur gerendert, solange der Screen
+     im Fokus ist (`useIsFocused`).
+   - **Alter Code blitzt bei der Rückkehr auf** und **Lieblingsfoto bleibt nach
+     einem Ladefehler dauerhaft ausgeblendet:** beide klein und direkt behoben.
+
+   Fazit: Das zweite Modell hat mit dem Deadlock einen echten
+   Parallelitätsfehler gefunden, den Tests in einer einzigen Transaktion
+   grundsätzlich nicht zeigen können.
+
+**Nächstes Mal:** Missbrauchsfälle schon beim Schreiben der Spec direkt gegen
+jeden Parameter der Schnittstelle prüfen – insbesondere Testhilfen wie `p_now`
+niemals ungeprüft über die API freigeben.

@@ -17,6 +17,7 @@ export default function AppLayout() {
         tabBarLabelStyle: { fontSize: 15, fontWeight: '600' },
       }}>
       <Tabs.Screen name="index" options={{ title: 'Start' }} />
+      <Tabs.Screen name="friends" options={{ title: 'Freunde' }} />
       <Tabs.Screen name="profile" options={{ title: 'Profil' }} />
     </Tabs>
   );

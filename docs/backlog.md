@@ -34,9 +34,12 @@ Als Nutzerin möchte ich mich mit jemandem verbinden, indem eine Person den
 rotierenden QR-Code der anderen scannt, damit nur Menschen verbunden sind,
 die sich wirklich getroffen haben.
 
-- [ ] Der QR-Code erneuert sich alle 30 Sekunden; ein abgelaufenes oder bereits benutztes Token wird abgelehnt (pgTAP).
-- [ ] Eine Verbindung mit sich selbst und eine doppelte Verbindung sind nicht möglich (pgTAP).
-- [ ] Nach dem Scan stehen beide im äußersten Kreis des jeweils anderen, und beide sehen „Kennt ihr euch seit <Datum>“.
+Spezifikation mit den verbindlichen Akzeptanzkriterien, Randfällen und
+Missbrauchsfällen: [`docs/specs/02-qr-verbindung.md`](specs/02-qr-verbindung.md)
+
+- [x] Der QR-Code erneuert sich alle 25 Sekunden und ist 30 Sekunden gültig; ein abgelaufenes oder bereits benutztes Token wird abgelehnt (pgTAP).
+- [x] Eine Verbindung mit sich selbst und eine doppelte Verbindung sind nicht möglich (pgTAP).
+- [x] Nach dem Scan stehen beide im äußersten Kreis des jeweils anderen, und beide sehen „Kennt ihr euch seit <Datum>“.
 
 ## 3 -- Kreise verwalten
 
