@@ -52,20 +52,28 @@ export function Button({
   title,
   onPress,
   busy = false,
+  disabled = false,
   variant = 'primary',
 }: {
   title: string;
   onPress: () => void;
   busy?: boolean;
+  disabled?: boolean;
   variant?: 'primary' | 'quiet';
 }) {
   const primary = variant === 'primary';
   return (
     <Pressable
       accessibilityRole="button"
-      disabled={busy}
+      disabled={busy || disabled}
+      accessibilityState={{ disabled: busy || disabled, busy }}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, primary ? styles.buttonPrimary : styles.buttonQuiet, pressed && { opacity: 0.8 }]}>
+      style={({ pressed }) => [
+        styles.button,
+        primary ? styles.buttonPrimary : styles.buttonQuiet,
+        pressed && { opacity: 0.8 },
+        disabled && { opacity: 0.4 },
+      ]}>
       {busy ? (
         <ActivityIndicator color={primary ? colors.accentText : colors.text} />
       ) : (

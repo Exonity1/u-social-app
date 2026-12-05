@@ -70,7 +70,10 @@ export default function ProfileScreen() {
     useCallback(() => {
       if (!session || editing) return;
       loadOwnProfile(session.user.id)
-        .then(showProfile)
+        .then((loaded) => {
+          setError(null);
+          return showProfile(loaded);
+        })
         .catch(() => setError('Dein Profil konnte nicht geladen werden.'));
     }, [session, editing, showProfile]),
   );
@@ -100,6 +103,20 @@ export default function ProfileScreen() {
     } else if (result.status === 'picked') {
       setChanges((previous) => ({ ...previous, [kind]: { action: 'replace', image: result.image } }));
     }
+  }
+
+  function cancelEditing() {
+    setError(null);
+    setEditing(false);
+  }
+
+  // Ein Bild ist vorhanden, wenn es neu gewählt wurde oder ein Pfad gespeichert ist –
+  // auch wenn es sich nicht laden lässt. So bleibt ein defektes Bild entfernbar.
+  function hasImage(kind: ProfileImageKind, current: Profile): boolean {
+    const change = changes[kind];
+    if (change.action === 'replace') return true;
+    if (change.action === 'remove') return false;
+    return (kind === 'avatar' ? current.avatar_path : current.favorite_photo_path) !== null;
   }
 
   function removeImage(kind: ProfileImageKind) {
@@ -155,7 +172,9 @@ export default function ProfileScreen() {
           {editing && (
             <View style={styles.row}>
               <Button title="Profilbild wählen" variant="quiet" onPress={() => chooseImage('avatar')} />
-              {avatarUri && <Button title="Entfernen" variant="quiet" onPress={() => removeImage('avatar')} />}
+              {hasImage('avatar', profile) && (
+                <Button title="Entfernen" variant="quiet" onPress={() => removeImage('avatar')} />
+              )}
             </View>
           )}
         </View>
@@ -206,7 +225,8 @@ export default function ProfileScreen() {
               <Image
                 source={{ uri: favoriteUri }}
                 style={styles.favoriteImage}
-                contentFit="cover"
+                // Laut Spec wird das Lieblingsfoto nicht zugeschnitten: ganz einpassen statt füllen.
+                contentFit="contain"
                 accessibilityLabel="Lieblingsfoto"
                 onError={() => markFailed(favoriteUri)}
               />
@@ -214,7 +234,9 @@ export default function ProfileScreen() {
             {editing && (
               <View style={styles.row}>
                 <Button title="Lieblingsfoto wählen" variant="quiet" onPress={() => chooseImage('favorite')} />
-                {favoriteUri && <Button title="Entfernen" variant="quiet" onPress={() => removeImage('favorite')} />}
+                {hasImage('favorite', profile) && (
+                  <Button title="Entfernen" variant="quiet" onPress={() => removeImage('favorite')} />
+                )}
               </View>
             )}
           </View>
@@ -225,7 +247,7 @@ export default function ProfileScreen() {
         {editing ? (
           <View style={styles.actions}>
             <Button title="Speichern" onPress={() => save(profile)} busy={busy} />
-            <Button title="Abbrechen" variant="quiet" onPress={() => setEditing(false)} />
+            <Button title="Abbrechen" variant="quiet" onPress={cancelEditing} disabled={busy} />
           </View>
         ) : (
           <Button title="Profil bearbeiten" variant="quiet" onPress={() => startEditing(profile)} />
@@ -268,6 +290,6 @@ const styles = StyleSheet.create({
   chipText: { color: colors.text, fontSize: 14, fontWeight: '600' },
   bioInput: { minHeight: 96, textAlignVertical: 'top' },
   favorite: { gap: 8 },
-  favoriteImage: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16 },
+  favoriteImage: { width: '100%', aspectRatio: 4 / 3, borderRadius: 16, backgroundColor: colors.surface },
   actions: { gap: 4 },
 });

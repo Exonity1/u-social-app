@@ -21,7 +21,10 @@ export default function HomeScreen() {
         .single()
         .then(({ data, error: queryError }) => {
           if (queryError) setError('Dein Profil konnte nicht geladen werden.');
-          else setDisplayName(data.display_name);
+          else {
+            setError(null);
+            setDisplayName(data.display_name);
+          }
         });
     }, [session]),
   );

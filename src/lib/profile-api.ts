@@ -104,8 +104,11 @@ async function uploadImage(userId: string, kind: ProfileImageKind, image: Picked
   return path;
 }
 
-// Reihenfolge: erst Dateien, dann Profilzeile. Scheitert ein Upload oder ein
-// Löschen, bricht das Speichern ab, und die Profilzeile bleibt unverändert.
+// Reihenfolge: erst alle Uploads, dann Löschungen, zuletzt die Profilzeile.
+// Scheitert ein Schritt, bricht das Speichern ab und die Profilzeile bleibt
+// unverändert. Uploads zuerst, damit kein Bild schon gelöscht ist, wenn ein
+// Upload danach scheitert. Ganz atomar geht es nicht: Storage und Datenbank
+// lassen sich nicht in einer Transaktion ändern (bewusst akzeptiertes Restrisiko).
 export async function saveOwnProfile(
   current: Profile,
   form: ProfileFormInput,
@@ -116,12 +119,15 @@ export async function saveOwnProfile(
     favorite: current.favorite_photo_path,
   };
 
-  for (const kind of ['avatar', 'favorite'] as const) {
+  const kinds = ['avatar', 'favorite'] as const;
+  for (const kind of kinds) {
     const change = changes[kind];
-    if (change.action === 'replace') {
-      paths[kind] = await uploadImage(current.id, kind, change.image);
-    } else if (change.action === 'remove' && paths[kind]) {
-      const { error } = await supabase.storage.from(PROFILE_IMAGE_BUCKET).remove([paths[kind]]);
+    if (change.action === 'replace') paths[kind] = await uploadImage(current.id, kind, change.image);
+  }
+  for (const kind of kinds) {
+    const path = paths[kind];
+    if (changes[kind].action === 'remove' && path) {
+      const { error } = await supabase.storage.from(PROFILE_IMAGE_BUCKET).remove([path]);
       if (error) throw new ProfileSaveError('remove', kind);
       paths[kind] = null;
     }
