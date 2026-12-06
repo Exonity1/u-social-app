@@ -38,7 +38,7 @@ umgesetzt und über der angepassten MVP-Linie abgeschlossen:
 Die Entwicklung lief über **12 Pull Requests** – elf fachliche und technische
 sowie dieser abschließende Doku-PR (PR #12) – alle als Merge-Commit auf
 `main`, ohne Squash; ab PR #2 jeweils mit Selbst-Review nach Checkliste und
-Zweitmodell-Review). Die Fachregeln und UI-Logik sind durch **214 pgTAP-Tests**
+Zweitmodell-Review. Die Fachregeln und UI-Logik sind durch **214 pgTAP-Tests**
 in 7 Testdateien und **102 Jest-Tests** in 6 Testdateien abgesichert; beide
 Suites laufen lokal sowie bei jedem Pull Request und jedem Push auf `main` in
 GitHub Actions.
@@ -68,8 +68,9 @@ Projekttagebuch (`docs/tagebuch.md`) in drei Phasen gliedern:
 - **Gebündelte Umsetzung und Abschluss (04.–06.12.2026):** Am 04.12. wurden das
   Agenten-Setup (Instructions, Skills, Spec-Vorlage, PR #3) und `.mailmap`
   (`a547a1e`) fertiggestellt. Danach folgten in geschlossenen, durchgängig
-  getesteten und reviewten Iterationen die Stories 1–5 und 9 (PRs #4–#9), die
-  Anpassung der MVP-Linie (`2c99f69`), die Lizenzbereinigung (PR #10) sowie die
+  getesteten und reviewten Iterationen die Stories 1–5 sowie – nach Anpassung
+  der MVP-Linie (`2c99f69`) – Story 9 (PRs #4–#9), die Lizenzbereinigung
+  (PR #10) sowie die
   Sicherheitsanalyse inklusive Härtung (PR #11) und abschließend diese
   Projektdokumentation mit Reflexion (PR #12).
 
@@ -147,16 +148,16 @@ und werden genau dort getestet, wo sie laufen.
 Während der Umsetzung wurde das ursprüngliche Datenmodell aus Woche 4 an
 mehreren Stellen gezielt und begründet weiterentwickelt:
 
-- **`post_audiences` statt `max_circle` in `posts` (Story 4, `b65c93d`):**
+- **`post_audiences` statt `max_circle` in `posts` (Story 4, Spec `b65c93d`, Migration `84c882e`):**
   Da RLS nur Zeilen und keine Spalten filtert, hätte eine Spalte `max_circle`
   in `posts` jedem berechtigten Betrachter verraten, in welchem Kreis er beim
   Autor steht. Die Auslagerung in eine nur für den Autor lesbare Tabelle
   schützt die geheime Einsortierung konsequent.
-- **`circle_names` und `last_contact_at` (Story 3, `5772476`):** Eigene
+- **`circle_names` und `last_contact_at` (Story 3, Spec `5772476`, Migration `7deeb63`):** Eigene
   Kreisnamen liegen getrennt mit eingeschränktem Update-Recht (nur `name`
   änderbar); `last_contact_at` ermöglicht die Sortierung nach letztem Kontakt
   ohne Zähler.
-- **`user_state` und `get_feed` als `security definer` (Story 5, `5c61a3f`):**
+- **`user_state` und `get_feed` als `security definer` (Story 5, Spec `5c61a3f`, Migration `7a8a803`):**
   Der letzte Feed-Besuch (`feed_seen_at`) liegt getrennt von `profiles`, damit
   niemand Lesespuren anderer sehen kann. `get_feed` filtert Sichtbarkeit und
   Ablauf in der Datenbank mit der Serverzeit; als `security definer` prüft es
@@ -285,8 +286,9 @@ Projekttagebuch `docs/tagebuch.md`):
     offene Rückfrage ersetzt. Im selben PR korrigierte ich Claudes Rat, den
     Steckbrief nicht anzupassen, weil das meiner eigenen DoD widersprach.
   - *Weitere Funde aus dem Tagebuch:* 14-Byte-Upload unter Android (Story 1,
-    `ad93a11`), `security invoker` bei `get_feed` (Story 5, `5c61a3f`),
-    falsche Testnummern und pgTAP-Summen von Claude (06.12., `16fbe06`,
+    `ad93a11`), `security invoker` bei `get_feed` (Story 5, Spec `5c61a3f`),
+    falsche Testnummern und pgTAP-Summen von Claude (06.12.; Testnummern vor
+    `16fbe06` in der Sicherheitsanalyse korrigiert, Summen im Tagebuch in
     `8a97f09`).
 - **Wirkung des Zwei-Modell-Prinzips:** Das jeweils andere Modell deckte
   mehrfach echte Lücken auf, die im Entstehungskontext übersehen wurden –

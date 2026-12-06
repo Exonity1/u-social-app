@@ -41,7 +41,7 @@ Funktionstests prüfen vor allem den Happy Path und die explizit aufgeschriebene
 
 **Was passiert ist:**  
 Beide Modelle machten Fehler und formulierten sie im selben überzeugenden Ton wie korrekte Aussagen:
-- **Claude Opus 5.5** verrechnete sich bei den pgTAP-Gesamtzahlen im Tagebuch (196 statt 193 bei Story 5, 217 statt 214 bei Story 9; korrigiert in `16fbe06` und `8a97f09`), übernahm veraltete Testnummern in das Gerüst der Sicherheitsanalyse und riet mir bei Story 9 fälschlich davon ab, den Steckbrief anzupassen – obwohl meine eigene Definition of Done genau das vorschreibt (`5754778`).
+- **Claude Opus 5.5** verrechnete sich bei den pgTAP-Gesamtzahlen im Tagebuch (196 statt 193 bei Story 5, 217 statt 214 bei Story 9; korrigiert in `8a97f09`), übernahm veraltete Testnummern in das Gerüst der Sicherheitsanalyse und riet mir bei Story 9 fälschlich davon ab, den Steckbrief anzupassen – obwohl meine eigene Definition of Done genau das vorschreibt (`5754778`).
 - **Gemini 4 Neon** übersah beim Testschreiben zu Story 4 ausgerechnet den Wächter-Test `hasnt_column('public', 'posts', 'max_circle')`, auf dem das Sicherheitsdesign beruht (`d202600`), und lieferte bei Story 9 zu einem korrekten Doppeltipp-Befund einen unwirksamen Patch-Vorschlag: Das Prüfen von `removingRef` in `confirmRemove` hätte den Doppeltipp gar nicht abgefangen, weil der Löschvorgang erst nach dem Bestätigen startet (`e3de8f6`).
 
 **Ursache:**  
