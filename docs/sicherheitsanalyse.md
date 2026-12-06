@@ -10,7 +10,7 @@ getroffen hat, und steuert über drei Kreise, wer wie persönliche Posts sieht.
 Genau daraus ergeben sich die wichtigsten Schutzziele: Die eigene
 Kreis-Einsortierung muss strikt geheim bleiben (sonst entsteht sozialer Druck),
 private Profilbilder und Posts dürfen nur für berechtigte Verbundene sichtbar
-sein, und es darf nicht nachvollziehbar sein, wer mit wem verbunden ist oder
+sein, und es darf für Dritte nicht nachvollziehbar sein, wer mit wem verbunden ist oder
 wer welchen Post wann gelesen hat. Diese Analyse dokumentiert die
 schützenswerten Daten, realistische Angreifer, die umgesetzten Schutzmaßnahmen,
 gefundenen Lücken, durchgeführten Prüfungen und bewusst akzeptierten
