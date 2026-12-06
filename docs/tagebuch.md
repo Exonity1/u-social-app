@@ -713,3 +713,61 @@ kürzen – und wenn gekürzt wird, konsequent nach dem Produktprinzip schneiden
 und nicht nach Aufwand. Außerdem vor jedem Feature fragen, ob es im aktuellen
 Produkt überhaupt eine Funktion erfüllt: Blockieren wäre ohne DMs und
 Kommentare reiner Aufwand ohne echten Nutzen gewesen.
+
+### 06.12.2026 -- Nachtrag: Rückmeldung des Dozenten vom 19.11.2026 und Umgang damit
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** keine Story – betrifft u. a. `a547a1e` (`.mailmap`),
+PR #2–#9, `eea2b92` und `ed87fcc` (Lizenz)
+
+**Anlass:** Am 19.11.2026 gab Prof. Günther eine Zwischenrückmeldung zum
+damaligen Stand (`main` / `48ce22e`, ausdrücklich noch keine Bewertung).
+Positiv hervorgehoben hat er Steckbrief und Backlog aus Nutzersicht, das
+Entscheidungsprotokoll, die Entscheidung gegen den Agenten-Vorschlag (pgTAP
+statt TypeScript-Mocks) sowie das Walking Skeleton mit Regeln in der Datenbank
+und Tests in der CI. Gleichzeitig gab es fünf konkrete Hinweise zum Stand und
+zur Arbeitsweise. Dieser Nachtrag entsteht erst heute (bewusst mit heutigem
+Datum statt rückdatiert), weil ich die Rückmeldung damals zwar gelesen und
+schrittweise abgearbeitet, aber erst beim Abschluss-Abgleich gemerkt habe, dass
+sie noch nicht geschlossen im Tagebuch dokumentiert war.
+
+**Ergebnis:** Was aus den fünf Hinweisen geworden ist:
+
+1. **Weiterarbeiten (seit 09.11. kein Commit, nur Story 0, keine Fachregeln):**
+   Entwicklungs-Setup ab 25.11. (`5699afc`, gemergt mit PR #2 am 04.12.),
+   Agenten-Setup (PR #3, 04.12.) und anschließend die Stories 1–5 sowie 9
+   (PRs #4–#9, 04.–06.12.). Die Fachregeln 1–3 sind in Postgres umgesetzt und
+   mit pgTAP in der CI abgesichert (Regel 2 vollständig, Regel 1 und 3 ohne
+   die Randfälle „Blockierung“ bzw. „ausgeblendet“, siehe Eintrag zu Story 9);
+   die MVP-Linie wurde am 06.12. auf den realen Stand angepasst.
+2. **Eigene Regeln einhalten (PR #1 ohne Review):** Ab PR #2 hat jeder PR ein
+   Selbst-Review nach Checkliste, ein Zweitmodell-Review (Gemini) mit
+   begründeten Entscheidungen (Übernehmen/Verwerfen) und einen dokumentierten
+   Review-Kommentar. PR #1 bleibt ehrlich ohne Review – das lässt sich
+   nachträglich nicht heilen.
+3. **Tagebuch laufend führen:** Ein zusammenfassender Eintrag zu den Wochen 5–7
+   am 25.11., ab dem 04.12. dann ein eigener Eintrag pro Story und
+   Grundsatzentscheidung.
+4. **Git-Kennung:** `.mailmap` ordnet den Git-Autorennamen `Exonity` sauber
+   Björn Bernhardt zu (`a547a1e`, 04.12.).
+5. **`LICENSE` aus dem Expo-Template:** Blieb bis zum 06.12. liegen; jetzt steht
+   die MIT-Lizenz mit eigenem Copyright in `LICENSE` und der Expo-Hinweis in
+   `NOTICE` (`eea2b92`, `ed87fcc`). Beim Zweitmodell-Review fiel dabei noch
+   eine zu pauschale Aussage über die Lizenzen der Abhängigkeiten auf und wurde
+   korrigiert.
+
+**Entscheidung:** Die fünf Punkte habe ich nicht alle sofort am 19.11.
+erledigt, sondern in zwei Phasen: Nach dem Teamausfall und den lokalen
+Setup-Hürden habe ich zuerst das Entwicklungs- und Agenten-Setup stabilisiert
+(25.11. bis 04.12.), bevor die eigentlichen Stories in schneller Folge mit
+festem Test-first- und Review-Ablauf entstanden sind. Die Regeln zu Reviews,
+`.mailmap` und laufendem Tagebuch habe ich direkt ab PR #2 konsequent
+eingehalten. Die `LICENSE`-Datei dagegen habe ich als Kleinigkeit eingestuft
+und aus dem Blick verloren – sie fiel mir erst heute beim Abgleich mit dem
+Bewertungsraster wieder auf und wurde dann sauber nachgezogen.
+
+**Nächstes Mal:** Rückmeldungen sofort als eigene Aufgaben ins Backlog
+übernehmen, damit Kleinigkeiten wie die Lizenz nicht bis zum Abgabetag liegen
+bleiben. Und nach dem Walking Skeleton früher kleine, fertige Stories liefern,
+statt zu lange am Setup zu bauen und die Story-Arbeit am Ende zu bündeln.

@@ -127,3 +127,13 @@ Agenten.
 (Setup, Doku, Werkzeuge ohne Story) und kommt per
 Pull Request mit Selbst-Review und Zweitmodell-Review (siehe Definition of Done) in `main`; gemergt wird als Merge-Commit, nicht als Squash. Schemaänderungen nur als Migration
 (`npx supabase migration new <name>`), nie direkt im Dashboard.
+
+## Lizenz
+
+MIT-Lizenz, © 2026 Björn Bernhardt (siehe [`LICENSE`](LICENSE)). Das
+ursprüngliche Projektgerüst stammt aus dem Expo-Template (MIT, © 650
+Industries, Inc.); der Hinweis darauf steht in [`NOTICE`](NOTICE). Alle
+direkten Abhängigkeiten stehen unter MIT bzw. Apache-2.0; im transitiven
+Abhängigkeitsbaum kommen weitere freie Lizenzen hinzu (u. a. ISC, BSD-2/3-Clause,
+BlueOak-1.0.0, CC-BY-4.0 und MPL-2.0 bei `lightningcss`), die alle mit der
+MIT-Lizenz des Projekts vereinbar sind.
