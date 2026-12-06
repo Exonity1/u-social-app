@@ -127,3 +127,11 @@ Agenten.
 (Setup, Doku, Werkzeuge ohne Story) und kommt per
 Pull Request mit Selbst-Review und Zweitmodell-Review (siehe Definition of Done) in `main`; gemergt wird als Merge-Commit, nicht als Squash. Schemaänderungen nur als Migration
 (`npx supabase migration new <name>`), nie direkt im Dashboard.
+
+## Lizenz
+
+MIT-Lizenz, © 2026 Björn Bernhardt (siehe [`LICENSE`](LICENSE)). Das
+ursprüngliche Projektgerüst stammt aus dem Expo-Template (MIT, © 650
+Industries, Inc.); der Hinweis darauf steht ebenfalls in `LICENSE`. Alle
+verwendeten Bibliotheken stehen unter MIT bzw. Apache-2.0.
+
