@@ -130,4 +130,7 @@ Freigegeben von Björn Bernhardt am 06.12.2026.
 
 Änderungen nach der Freigabe: Datum, was, warum.
 
-- ...
+- 06.12.2026: Die Trennlinie zeigt links und rechts vom Text je einen Pfeil
+  nach oben („↑ Neu seit deinem letzten Besuch ↑“). Warum: Beim Handytest war
+  ohne Pfeile nicht klar, dass die neuen Posts **über** der Linie stehen. Der
+  Text selbst (und damit `FEED_DIVIDER_LABEL` in den Tests) bleibt gleich.

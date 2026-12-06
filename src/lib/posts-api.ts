@@ -1,4 +1,4 @@
-// Supabase-Zugriffe für Story 4 (Post anlegen, sichtbare Posts laden, eigenen Post löschen).
+// Supabase-Zugriffe für Story 4 und 5 (Post anlegen, Feed laden, Besuch merken, eigenen Post löschen).
 // Wer was sieht, entscheidet die Datenbank (RLS über can_see_post, post_audiences nur für den Autor).
 
 import { type CircleLevel, isCircleLevel } from '@/lib/circles';
@@ -41,27 +41,26 @@ export async function createPost(body: string, maxCircle: CircleLevel, duration:
   return data;
 }
 
-// Nicht abgelaufene Posts, die ich sehen darf (eigene eingeschlossen), neueste oben.
-// Abgelaufene eigene Posts liefert die Datenbank zwar, angezeigt werden sie erst im Archiv (Story 15).
-// Bekannte Grenze: Der Ablauf-Filter hier nutzt die Geräteuhr (für fremde Posts
-// entscheidet ohnehin die Serverzeit per RLS). Geht die Uhr stark vor, fehlen kurz
-// vor Ablauf stehende Posts; Neubewertung in Story 5/15.
+// Feed (Story 5): nicht abgelaufene Posts, die ich sehen darf (eigene eingeschlossen),
+// neueste oben. get_feed filtert Sichtbarkeit und Ablauf in der Datenbank mit der
+// Serverzeit – nicht mehr mit der Geräteuhr (verschobener Review-Befund aus Story 4).
 export async function listVisiblePosts(userId: string): Promise<Post[]> {
   const { data, error } = await supabase
-    .from('posts')
+    .rpc('get_feed')
     .select('id, author_id, body, created_at, expires_at, author:profiles!posts_author_id_fkey(display_name, avatar_path)')
-    .gt('expires_at', new Date().toISOString())
-    .order('created_at', { ascending: false })
-    .returns<PostRow[]>();
+    // get_feed sortiert schon; PostgREST garantiert die Reihenfolge beim Einbetten aber nicht.
+    .order('created_at', { ascending: false });
   if (error) throw error;
+  // Ohne generierte Datenbank-Typen kennt der Client den Rückgabetyp von get_feed nicht.
+  const rows = (data ?? []) as unknown as PostRow[];
 
-  const ownIds = data.filter((row) => row.author_id === userId).map((row) => row.id);
+  const ownIds = rows.filter((row) => row.author_id === userId).map((row) => row.id);
   const [audiences, avatarUrls] = await Promise.all([
     loadOwnAudiences(ownIds),
-    signedImageUrls([...new Set(data.flatMap((row) => (row.author?.avatar_path ? [row.author.avatar_path] : [])))]),
+    signedImageUrls([...new Set(rows.flatMap((row) => (row.author?.avatar_path ? [row.author.avatar_path] : [])))]),
   ]);
 
-  return data.map((row) => ({
+  return rows.map((row) => ({
     id: row.id,
     authorId: row.author_id,
     authorName: row.author?.display_name ?? 'Unbekannt',
@@ -71,6 +70,13 @@ export async function listVisiblePosts(userId: string): Promise<Post[]> {
     expiresAt: row.expires_at,
     maxCircle: audiences.get(row.id) ?? null,
   }));
+}
+
+// Merkt den Besuch und liefert den vorherigen (null beim ersten Besuch).
+export async function openFeed(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('open_feed');
+  if (error) throw error;
+  return typeof data === 'string' ? data : null;
 }
 
 async function loadOwnAudiences(postIds: string[]): Promise<Map<string, CircleLevel>> {
