@@ -1,7 +1,7 @@
 # Projekt-Steckbrief: U social
 
 **Team:** Björn Bernhardt (bis 11.11.2026 gemeinsam mit Saskia Wengst)
-**Stand:** 25.11.2026
+**Stand:** 06.12.2026
 
 ## Vision
 
@@ -100,3 +100,14 @@ Alle sind gleichberechtigt und teilen nur für ihre Freunde.
 - 25.11.2026: Entwickelt wird lokal (Docker, Handy per USB über `adb
   reverse`); das Cloud-Projekt erhält Migrationen nur über die
   GitHub-Integration beim Merge nach `main`.
+- 06.12.2026: MVP-Linie nach dem tatsächlichen Stand angepasst (siehe
+  `docs/backlog.md` und Entscheidungsprotokoll in `docs/architektur.md`):
+  Umgesetzt sind Verbinden per QR, Kreise, Text-Posts mit Sichtbarkeit und
+  Ablauf, chronologischer Feed und „Freund entfernen“. Bild-, Video- und
+  Audio-Posts, Treffen-Posts, Direktnachrichten, Kommentare, Melden und die
+  Admin-Seite liegen unter der Linie. Blockieren ist bewusst gestrichen (eigene
+  Story 18 unter der Linie), weil ohne DMs und Kommentare „Freund entfernen“
+  bereits jeden Kontakt trennt. Folgen für den Kriterien-Check: Fachregel 2
+  (Ablauf) ist vollständig umgesetzt, Fachregel 3 (QR-Verbindung) ohne den
+  Randfall „Blockierung“, Fachregel 1 (Sichtbarkeit) ohne „Blockierung“ und
+  „ausgeblendet“; Fachregel 4 (Moderation) ist nicht umgesetzt.

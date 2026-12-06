@@ -84,8 +84,11 @@ Missbrauchsfällen: [`docs/specs/05-feed.md`](specs/05-feed.md)
 Als Nutzer möchte ich Verbindungen leise lösen können, damit ich selbst
 bestimme, wer mich sieht.
 
-- [ ] Entfernen löscht die Verbindung in beiden Richtungen, ohne die andere Person zu benachrichtigen.
-- [ ] Nach dem Entfernen sehen sich beide gegenseitig nicht mehr (Posts, Profile, Profilbilder) (pgTAP).
+Spezifikation mit den verbindlichen Akzeptanzkriterien, Randfällen und
+Missbrauchsfällen: [`docs/specs/09-freund-entfernen.md`](specs/09-freund-entfernen.md)
+
+- [x] Entfernen löscht die Verbindung in beiden Richtungen, ohne die andere Person zu benachrichtigen.
+- [x] Nach dem Entfernen sehen sich beide gegenseitig nicht mehr (Posts, Profile, Profilbilder) (pgTAP).
 
 ---
 
