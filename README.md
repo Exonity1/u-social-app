@@ -16,6 +16,8 @@ Björn Bernhardt (bis 11.11.2026 gemeinsam mit Saskia Wengst).
 | [docs/backlog.md](docs/backlog.md) | Stories mit Akzeptanzkriterien und MVP-Linie |
 | [docs/tagebuch.md](docs/tagebuch.md) | Projekttagebuch |
 | [docs/sicherheitsanalyse.md](docs/sicherheitsanalyse.md) | Bedrohungen, Maßnahmen im Produkt, Prüfungen, Restrisiken |
+| [docs/projektdokumentation.md](docs/projektdokumentation.md) | Projektdokumentation: Ergebnis, Verlauf, Scope, Architektur, Tests, KI-Einsatz |
+| [docs/reflexion-bernhardt.md](docs/reflexion-bernhardt.md) | Persönliche Reflexion des KI-Einsatzes |
 | [.github/copilot-instructions.md](.github/copilot-instructions.md) | Regeln für KI-Agenten und Definition of Done |
 
 ## Voraussetzungen
