@@ -106,3 +106,10 @@ export async function loadFriendProfile(userId: string, friendId: string): Promi
     circleLevel: toCircleLevel(connection.data.circle_level),
   };
 }
+
+// Story 9: löscht die Verbindung in beiden Richtungen; die andere Person wird nicht benachrichtigt.
+// Ist die Person schon nicht mehr verbunden, ist das kein Fehler.
+export async function removeFriend(friendId: string): Promise<void> {
+  const { error } = await supabase.rpc('remove_connection', { p_friend_id: friendId });
+  if (error) throw error;
+}
