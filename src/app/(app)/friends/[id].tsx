@@ -38,6 +38,10 @@ export default function FriendProfileScreen() {
   // Freund entfernen (Story 9): Ref sperrt sofort, auch bei Doppeltipp vor dem nächsten Render.
   const [removing, setRemoving] = useState(false);
   const removingRef = useRef(false);
+  // Ob der Screen gerade sichtbar ist (für die Navigation nach dem Entfernen).
+  const focusedRef = useRef(false);
+  // Eine Rückfrage ist gerade offen.
+  const confirmingRef = useRef(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
 
   useFocusEffect(
@@ -45,6 +49,7 @@ export default function FriendProfileScreen() {
       if (!session || !id) return;
       // Verlässt man den Screen, darf eine noch laufende Anfrage den Zustand nicht mehr setzen.
       let active = true;
+      focusedRef.current = true;
       loadFriendProfile(session.user.id, id)
         .then(async (profile) => {
           if (!active) return;
@@ -65,6 +70,7 @@ export default function FriendProfileScreen() {
         .catch(() => active && setState({ status: 'error', message: 'Das Profil konnte nicht geladen werden.' }));
       return () => {
         active = false;
+        focusedRef.current = false;
       };
     }, [session, id]),
   );
@@ -113,8 +119,12 @@ export default function FriendProfileScreen() {
     setRemoveError(null);
     try {
       await removeFriend(profile.id);
+      // Hat man den Screen inzwischen verlassen, nicht noch einmal zurücknavigieren.
+      if (!focusedRef.current) return;
       // Zurück zur Liste; sie lädt beim Fokus neu und zeigt die Person nicht mehr.
-      router.back();
+      // Ohne Verlauf (z. B. Browser-Reload direkt auf dem Profil) zur Liste wechseln.
+      if (router.canGoBack()) router.back();
+      else router.replace('/friends');
     } catch {
       setRemoveError('Das hat nicht geklappt. Ihr seid weiterhin verbunden. Versuch es gleich noch einmal.');
       removingRef.current = false;
@@ -123,6 +133,8 @@ export default function FriendProfileScreen() {
   }
 
   function confirmRemove() {
+    // Doppeltipp vor dem nächsten Render öffnet keine zweite Rückfrage.
+    if (removingRef.current || confirmingRef.current) return;
     const name = profile.display_name;
     const title = `${name} entfernen?`;
     const message = `Ihr seht danach gegenseitig keine Posts und Profile mehr. ${name} wird nicht benachrichtigt.`;
@@ -131,10 +143,26 @@ export default function FriendProfileScreen() {
       if (window.confirm(`${title} ${message}`)) remove();
       return;
     }
-    Alert.alert(title, message, [
-      { text: 'Abbrechen', style: 'cancel' },
-      { text: 'Entfernen', style: 'destructive', onPress: remove },
-    ]);
+    confirmingRef.current = true;
+    const closed = () => {
+      confirmingRef.current = false;
+    };
+    Alert.alert(
+      title,
+      message,
+      [
+        { text: 'Abbrechen', style: 'cancel', onPress: closed },
+        {
+          text: 'Entfernen',
+          style: 'destructive',
+          onPress: () => {
+            closed();
+            remove();
+          },
+        },
+      ],
+      { cancelable: true, onDismiss: closed },
+    );
   }
 
   return (
