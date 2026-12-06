@@ -48,8 +48,10 @@ export async function listVisiblePosts(userId: string): Promise<Post[]> {
   const { data, error } = await supabase
     .rpc('get_feed')
     .select('id, author_id, body, created_at, expires_at, author:profiles!posts_author_id_fkey(display_name, avatar_path)')
-    // get_feed sortiert schon; PostgREST garantiert die Reihenfolge beim Einbetten aber nicht.
-    .order('created_at', { ascending: false });
+    // get_feed sortiert schon (created_at desc, id); PostgREST garantiert die Reihenfolge
+    // beim Einbetten aber nicht, daher dieselbe Sortierung hier noch einmal.
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: true });
   if (error) throw error;
   // Ohne generierte Datenbank-Typen kennt der Client den Rückgabetyp von get_feed nicht.
   const rows = (data ?? []) as unknown as PostRow[];

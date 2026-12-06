@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -31,6 +31,10 @@ export default function HomeScreen() {
   // Zeitpunkt des vorherigen Besuchs; bleibt gleich, solange der Tab offen ist.
   const [lastSeenAt, setLastSeenAt] = useState<string | null>(null);
   const [visitFailed, setVisitFailed] = useState(false);
+  // „Erneut versuchen“ läuft höchstens einmal gleichzeitig; die Ref sperrt sofort,
+  // auch bei einem Doppeltipp vor dem nächsten Render.
+  const [retrying, setRetrying] = useState(false);
+  const retryingRef = useRef(false);
 
   // Lädt Feed und Kreisnamen; mit withVisit zählt der Aufruf als Besuch (open_feed).
   // Beides läuft parallel und wird in einem Rutsch übernommen, damit die
@@ -76,6 +80,20 @@ export default function HomeScreen() {
       };
     }, [session, refresh]),
   );
+
+  // Holt den Besuch nur nach, wenn er gescheitert ist; sonst würde open_feed den
+  // gemerkten Zeitpunkt überschreiben und die Trennlinie wäre falsch.
+  async function retry(userId: string) {
+    if (retryingRef.current) return;
+    retryingRef.current = true;
+    setRetrying(true);
+    try {
+      await refresh(userId, visitFailed);
+    } finally {
+      retryingRef.current = false;
+      setRetrying(false);
+    }
+  }
 
   async function removePost(userId: string, post: Post) {
     setDeletingId(post.id);
@@ -129,9 +147,8 @@ export default function HomeScreen() {
             {visitFailed && !error && (
               <Notice tone="error">Neue Posts können gerade nicht markiert werden.</Notice>
             )}
-            {((error && posts === null) || visitFailed) && session && (
-              // Holt den Besuch nur nach, wenn er gescheitert ist; sonst bliebe die Trennlinie falsch.
-              <Button title="Erneut versuchen" variant="quiet" onPress={() => refresh(session.user.id, visitFailed)} />
+            {(error || visitFailed) && session && (
+              <Button title="Erneut versuchen" variant="quiet" busy={retrying} onPress={() => retry(session.user.id)} />
             )}
           </View>
         }
