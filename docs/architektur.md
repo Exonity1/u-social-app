@@ -22,6 +22,10 @@ flowchart TD
     Jest["Jest-Tests"] -.prüfen.-> App
 ```
 
+Die Skizze zeigt den Zielzustand. Im MVP umgesetzt sind App, Auth, PostgREST,
+Storage (nur Profilbilder), Postgres mit Fachregeln sowie beide Testebenen;
+Realtime (Direktnachrichten, Story 7) und `pg_cron` sind geplant.
+
 ## Datenmodell
 
 ```mermaid
@@ -42,31 +46,35 @@ erDiagram
     profiles ||--o{ moderation_actions : betrifft
 ```
 
-| Tabelle | Wichtige Spalten | Anmerkung |
-| --- | --- | --- |
-| `profiles` | id (= auth.users.id), display_name, bio, pronouns, avatar_path, favorite_photo_path, is_admin | Anzeigename nicht eindeutig; `is_admin` für Nutzer nicht änderbar |
-| `user_state` | user_id, feed_seen_at | getrennt vom Profil, weil Freunde das Profil lesen dürfen; nur für die Person selbst lesbar, gesetzt nur über `open_feed` (liefert den alten Zeitpunkt und setzt den neuen); keine Lesespuren für Autoren |
-| `circle_names` | owner_id, circle_level (1–3), name | nur eigene Namen; fehlt eine Zeile, gilt der Standardname Close Friends / Friends / Bekannte |
-| `connections` | owner_id, friend_id, circle_level, connected_at, last_contact_at | gerichtet, zwei Zeilen pro Freundschaft; nur `owner_id = auth.uid()` lesbar, nur `circle_level` änderbar; `last_contact_at` setzt die Datenbank (Sortierung der Freundesliste) |
-| `qr_tokens` | token_hash, user_id, created_at, expires_at, used_at, used_by | nur SHA-256-Hash; 30 s gültig, einmal verwendbar, App erneuert alle 25 s; für Nutzer nicht lesbar |
-| `blocks` | blocker_id, blocked_id | löscht bestehende Verbindungen |
-| `posts` | id, author_id, type, body, media_path, duration_hours, created_at, expires_at, hidden_at | Typen: text, image, video, audio, meetup; Anlegen nur über `create_post`; `media_path` und `hidden_at` kommen mit Story 6 bzw. 10 |
-| `post_audiences` | post_id, max_circle | nur für den Autor lesbar, damit Betrachter nicht auf ihren Kreis schließen können; `can_see_post()` liest sie intern |
-| `meetups` | post_id, location_name, starts_at | Zusatzdaten für Treffen-Posts |
-| `meetup_responses` | post_id, user_id, response | Zusagen für alle sichtbar, Absagen nur für den Autor |
-| `comments` | id, post_id, author_id, body, created_at, hidden_at | sichtbar für alle, die den Post sehen |
-| `conversations` | id, user_a, user_b | eine pro Paar |
-| `messages` | id, conversation_id, sender_id, body, media_path, reply_to_post_id | `reply_to_post_id` für „als DM antworten“ |
-| `reports` | reporter_id, target_type, target_id, reason, snapshot, status | eindeutig je Melder und Ziel; Snapshot sichert Beweise |
-| `moderation_actions` | admin_id, user_id, action, report_id, created_at | warn / delete_content / delete_account |
+Auch das Datenmodell zeigt den Zielzustand. Welche Tabellen im MVP umgesetzt
+sind, steht in der Spalte „Status“ (✅ = als Migration in `supabase/migrations`).
 
-Storage-Buckets: `profile-images` (Profilbild und Lieblingsfoto, für Verbundene lesbar), `media` (Pfad
-`author_id/post_id/datei`, Lesen nur bei `can_see_post`), `evidence` (nur Admins).
+| Tabelle | Status | Wichtige Spalten | Anmerkung |
+| --- | --- | --- | --- |
+| `profiles` | ✅ MVP | id (= auth.users.id), display_name, bio, pronouns, avatar_path, favorite_photo_path, is_admin | Anzeigename nicht eindeutig; `is_admin` für Nutzer nicht änderbar |
+| `user_state` | ✅ MVP | user_id, feed_seen_at | getrennt vom Profil, weil Freunde das Profil lesen dürfen; nur für die Person selbst lesbar, gesetzt nur über `open_feed` (liefert den alten Zeitpunkt und setzt den neuen); keine Lesespuren für Autoren |
+| `circle_names` | ✅ MVP | owner_id, circle_level (1–3), name | nur eigene Namen; fehlt eine Zeile, gilt der Standardname Close Friends / Friends / Bekannte |
+| `connections` | ✅ MVP | owner_id, friend_id, circle_level, connected_at, last_contact_at | gerichtet, zwei Zeilen pro Freundschaft; nur `owner_id = auth.uid()` lesbar, nur `circle_level` änderbar; `last_contact_at` setzt die Datenbank (Sortierung der Freundesliste) |
+| `qr_tokens` | ✅ MVP | token_hash, user_id, created_at, expires_at, used_at, used_by | nur SHA-256-Hash; 30 s gültig, einmal verwendbar, App erneuert alle 25 s; für Nutzer nicht lesbar |
+| `blocks` | gestrichen (Story 18, unter der MVP-Linie) | blocker_id, blocked_id | löscht bestehende Verbindungen |
+| `posts` | ✅ MVP (nur Typ `text`) | id, author_id, type, body, media_path, duration_hours, created_at, expires_at, hidden_at | Typen: text, image, video, audio, meetup; Anlegen nur über `create_post`; `media_path` und `hidden_at` kommen mit Story 6 bzw. 10 |
+| `post_audiences` | ✅ MVP | post_id, max_circle | nur für den Autor lesbar, damit Betrachter nicht auf ihren Kreis schließen können; `can_see_post()` liest sie intern |
+| `meetups` | geplant (Story 12) | post_id, location_name, starts_at | Zusatzdaten für Treffen-Posts |
+| `meetup_responses` | geplant (Story 12) | post_id, user_id, response | Zusagen für alle sichtbar, Absagen nur für den Autor |
+| `comments` | geplant (Story 8) | id, post_id, author_id, body, created_at, hidden_at | sichtbar für alle, die den Post sehen |
+| `conversations` | geplant (Story 7) | id, user_a, user_b | eine pro Paar |
+| `messages` | geplant (Story 7) | id, conversation_id, sender_id, body, media_path, reply_to_post_id | `reply_to_post_id` für „als DM antworten“ |
+| `reports` | geplant (Story 10) | reporter_id, target_type, target_id, reason, snapshot, status | eindeutig je Melder und Ziel; Snapshot sichert Beweise |
+| `moderation_actions` | geplant (Story 11) | admin_id, user_id, action, report_id, created_at | warn / delete_content / delete_account |
+
+Storage-Buckets: `profile-images` (Profilbild und Lieblingsfoto, für Verbundene lesbar; ✅ MVP), `media` (Pfad
+`author_id/post_id/datei`, Lesen nur bei `can_see_post`; geplant, Story 6), `evidence` (nur Admins; geplant,
+Story 10).
 
 Fachregeln als Datenbankobjekte: `can_see_post()`, Prüfung der Ablaufdauer auf
-`posts`, `connect_via_qr()` als RPC, Trigger auf `reports` für das automatische
-Ausblenden. Zeitabhängige Funktionen bekommen einen Parameter `p_now` (Standard
-`now()`), damit Grenzfälle exakt testbar sind.
+`posts`, `connect_via_qr()` als RPC (alle ✅ MVP), Trigger auf `reports` für das
+automatische Ausblenden (geplant, Story 10). Zeitabhängige Funktionen bekommen
+einen Parameter `p_now` (Standard `now()`), damit Grenzfälle exakt testbar sind.
 
 ## Technologie-Stack
 
@@ -74,11 +82,11 @@ Ausblenden. Zeitabhängige Funktionen bekommen einen Parameter `p_now` (Standard
 | --- | --- |
 | Sprache | TypeScript (App), SQL / PL/pgSQL (Fachregeln) |
 | Framework | Expo (React Native) mit Expo Router |
-| Datenbank | Supabase (Postgres, Auth, Storage, Realtime): lokal per Docker zum Entwickeln, ein Cloud-Projekt in Frankfurt mit dem Stand von `main` |
+| Datenbank | Supabase (Postgres, Auth, Storage; Realtime geplant): lokal per Docker zum Entwickeln, ein Cloud-Projekt in Frankfurt mit dem Stand von `main` |
 | Tests | pgTAP über `supabase test db` in der CI (optional lokal per Docker), Jest für UI-Logik |
-| Linter/Formatter | ESLint, Prettier |
+| Linter | ESLint |
 | CI | GitHub Actions |
-| Build | EAS Build (APK) |
+| Build | EAS Build (APK) – geplant (Story 17); im MVP läuft die App über Expo Go |
 
 ## Entscheidungsprotokoll
 
