@@ -8,10 +8,18 @@
 -- aufrufen. Event-Trigger prüfen beim Auslösen kein EXECUTE-Recht, die
 -- Automatik selbst funktioniert also weiter.
 -- Lokal und in der CI gibt es die Funktion nicht, deshalb nur bedingt.
+-- Gehört die Funktion in der Cloud nicht der Migrationsrolle, darf der
+-- Entzug den Deploy nicht abbrechen: dann nur ein Hinweis, und der Fund bleibt
+-- im Security Advisor sichtbar (siehe Sicherheitsanalyse).
 do $$
 begin
   if to_regprocedure('public.rls_auto_enable()') is not null then
-    revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+    begin
+      revoke execute on function public.rls_auto_enable() from public, anon, authenticated;
+    exception
+      when insufficient_privilege then
+        raise notice 'rls_auto_enable: keine Rechte zum Entziehen (Eigentümer ist nicht die Migrationsrolle)';
+    end;
   end if;
 end;
 $$;

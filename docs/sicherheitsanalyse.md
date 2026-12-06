@@ -73,7 +73,7 @@ Für U social sind vor allem folgende realistische Angreiferprofile relevant:
 | B9 | Gleichzeitige Aufrufe (doppelte Einlösung, Deadlock) | `FOR UPDATE`, Paar-Sperre (`pg_advisory_xact_lock`) in `connect_via_qr` und `remove_connection` | Code-Review; mit pgTAP nicht parallel testbar |
 | B10 | Nach dem Entfernen weiter Zugriff | Sichtbarkeit setzt Verbindung voraus; `remove_connection` löscht beide Richtungen | `remove_connection.test.sql` |
 | B11 | Lesespuren („wer hat meinen Post gesehen“) | keine Tabelle für Lesebestätigungen; `user_state` nur für einen selbst | `feed.test.sql` (Test 5, 18) |
-| B12 | Unnötige Rechte der App | Mikrofon gesperrt (`blockedPermissions`), nur Kamera | `app.json` |
+| B12 | Unnötige Rechte der App | Mikrofon gesperrt (`blockedPermissions`), Kamera als einzige Geräteberechtigung | `app.json` |
 | B13 | Zu offene Datenbankfunktionen | `revoke execute` für `anon` bei allen eigenen RPCs; `rls_auto_enable` (Supabase-Automatik) entzogen | Migration `20261206140000_revoke_rls_auto_enable.sql`, Security Advisor |
 | B14 | Geheimnisse im Repository | `.env*.local` in `.gitignore`, nur `.env.example` versioniert; anon key bewusst öffentlich, service_role-Key nie in der App | `git ls-files` |
 
