@@ -72,9 +72,12 @@ Missbrauchsfällen: [`docs/specs/04-text-post.md`](specs/04-text-post.md)
 Als Nutzer möchte ich alle Posts, die ich sehen darf, chronologisch sehen,
 damit ich in kurzer Zeit auf dem neuesten Stand bin.
 
-- [ ] Der Feed zeigt nur sichtbare, nicht abgelaufene Posts, sortiert nach Erstellzeit, und endet mit „Du bist auf dem neuesten Stand“.
-- [ ] Eine Trennlinie markiert „Neu seit deinem letzten Besuch“; der Autor erfährt nicht, wer seinen Post gesehen hat.
-- [ ] Posts verblassen optisch erst in der letzten Stunde vor dem Ablauf (Jest).
+Spezifikation mit den verbindlichen Akzeptanzkriterien, Randfällen und
+Missbrauchsfällen: [`docs/specs/05-feed.md`](specs/05-feed.md)
+
+- [x] Der Feed zeigt nur sichtbare, nicht abgelaufene Posts, sortiert nach Erstellzeit, und endet mit „Du bist auf dem neuesten Stand“.
+- [x] Eine Trennlinie markiert „Neu seit deinem letzten Besuch“; der Autor erfährt nicht, wer seinen Post gesehen hat.
+- [x] Posts verblassen optisch erst in der letzten Stunde vor dem Ablauf (Jest).
 
 ## 6 -- Bild-Post
 

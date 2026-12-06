@@ -526,3 +526,86 @@ sehen darf und ob die Spalte etwas verrät, das diese Personen nicht wissen
 dürfen (RLS schützt nur Zeilen). Längenregeln zwischen App und Datenbank immer
 einheitlich nach Unicode-Zeichen statt `.length` zählen – und wenn Web als
 Testweg im README steht, neue Interaktionen auch kurz im Browser prüfen.
+
+### 06.12.2026 -- Story 5: Chronologischer Feed (Test-first mit zwei Modellen)
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** Story 5, Branch `feature/story-5-feed` – Spec `5c61a3f`,
+rote Tests `d8719b6`, Implementierung `7a8a803`, Review-Korrekturen `a08ed52`
+
+**An den Agenten gegeben:** Wie bei Story 2 bis 4 mit zwei Modellen in
+getrennten Sitzungen: Claude Opus 5.5 hat die Spec `docs/specs/05-feed.md`
+entworfen und die Implementierung geschrieben; Gemini 4 Neon (in Antigravity)
+hat in einer eigenen Sitzung vor der Freigabe die Spec geprüft, allein auf Basis
+der freigegebenen Spec die pgTAP- und Jest-Tests abgeleitet und vor dem Commit
+ein Code-Review durchgeführt.
+
+**Ergebnis:** Tab „Start“ als endlicher Feed: neueste Posts oben, Trennlinie
+„↑ Neu seit deinem letzten Besuch ↑“, Verblassen in der letzten Stunde,
+Endhinweis „Du bist auf dem neuesten Stand“. Migration mit `user_state`,
+`get_feed` und `open_feed`. 102 Jest-Tests und 196 pgTAP-Tests grün
+(davon 15 bzw. 30 für Story 5).
+
+**Entscheidung:** Übernommen, mit eigenen Entscheidungen bei Spec, Test-Review,
+Review vor dem Commit und dem manuellen Handytest:
+
+1. **Spec-Arbeit (`5c61a3f`):** Die beiden offenen Fragen habe ich selbst
+   entschieden: Ein „Besuch“ ist jedes Öffnen des Tabs „Start“ (Fokus), und
+   Posts verblassen in der letzten Stunde bis Deckkraft `0,4` statt der
+   vorgeschlagenen `0,35`. Im Spec-Review vor der Freigabe (Gemini) fiel ein
+   echter Konstruktionsfehler auf: Im Entwurf war `get_feed` als
+   `security invoker` geplant. Die RLS-Policy auf `posts` hätte fremde Posts
+   dann aber schon über `can_see_post(id)` mit der echten Zeit gefiltert,
+   sodass die Grenztests mit festen Zeitpunkten in der CI sofort rot geworden
+   wären. Gelöst wurde das über `security definer` mit expliziter Prüfung über
+   `can_see_post(id, p_now)`. Weitere Ergebnisse des Spec-Reviews:
+   `effective_now` auch für `open_feed`, eine eindeutige Trennlinien-Regel mit
+   Beispiel inklusive `created_at = lastSeenAt` sowie der feste Rückgabetyp
+   `setof public.posts`. Damit wurde zum ersten Mal ein echter Fehler bereits in
+   der Spec abgefangen statt erst im Code.
+2. **Test-Review vor dem roten Commit (`d8719b6`):** Gemini hat AK 3 bewusst
+   auch an einem eigenen abgelaufenen Post geprüft – nur so wird getestet, ob
+   `get_feed` selbst die Serverzeit nutzt, weil bei fremden abgelaufenen Posts
+   bereits `can_see_post` blockt. Beim Test-Review durch Claude fiel auf, dass
+   Test 6 die Reihenfolge über `array_agg` prüfte, die SQL ohne explizite
+   Sortierung nicht garantiert; Gemini hat den Test daraufhin auf
+   `WITH ORDINALITY` umgestellt.
+3. **Ehrliche Rot-Phase (`d8719b6`):** In Jest waren 15 Tests rot; pgTAP brach
+   nach 3 von 30 Tests ab, weil `public.user_state` noch fehlte.
+4. **Implementierung (`7a8a803`):** Keine Testdatei wurde verändert. Der aus
+   Story 4 verschobene Befund (Ablauf-Filter über die Geräteuhr statt
+   Serverzeit) ist damit erledigt.
+5. **Review vor dem Commit (Gemini):** Noch vor `7a8a803` fanden sich drei
+   Punkte in `HomeScreen`: „Erneut versuchen“ nach einem Offline-Start holte
+   den gescheiterten `open_feed`-Aufruf nicht nach; die Trennlinie sprang beim
+   Tabwechsel kurz auf der alten Liste, weil `open_feed` und das Laden der Posts
+   nacheinander liefen (jetzt laufen sie parallel und werden gemeinsam in den
+   State übernommen); und die Abstände über und unter der Trennlinie waren
+   asymmetrisch. Alle drei wurden vor dem Commit behoben.
+6. **Handytest mit zwei Geräten im LAN:** Dabei fiel ein Bedienproblem auf, das
+   weder Spec noch Tests erfasst hatten: Ohne Richtungshinweis war unklar, ob
+   die neuen Posts über oder unter der Trennlinie stehen. Die Lösung sind
+   Pfeile nach oben („↑ Neu seit deinem letzten Besuch ↑“), dokumentiert als
+   Spec-Änderung nach der Freigabe. Das Verblassen in der letzten Stunde wurde
+   per SQL-Update in Supabase Studio gezielt überprüft.
+7. **Zweitmodell-Review im frischen Kontext (Gemini, `a08ed52`):** Gemini
+   fand erneut einen Doppeltipp-Fall, diesmal an „Erneut versuchen“: Zwei
+   parallele `open_feed`-Aufrufe hätten den gemerkten Zeitpunkt überschrieben
+   und die Trennlinie gelöscht – behoben mit einer Ref-Sperre wie bei „Posten“
+   in Story 4. Dazu eine Sackgasse: Bei einem Ladefehler mit bereits geladenen
+   Posts gab es keinen „Erneut versuchen“-Button, und der einzige Ausweg (ein
+   Tabwechsel) hätte einen neuen Besuch erzeugt. Außerdem fehlte ein
+   Tie-Breaker in der Sortierung der App. Alle drei habe ich übernommen.
+   Verworfen habe ich, die Deckkraft nach Serverzeit statt Geräteuhr zu
+   berechnen: Das ist rein optisch, welche Posts sichtbar sind, entscheidet die
+   Serverzeit in `get_feed`.
+
+**Nächstes Mal:** Bei Datenbankfunktionen, die mit RLS zusammenspielen, schon
+in der Spec ausdrücklich festlegen, mit wessen Rechten (`security invoker` vs.
+`security definer`) und mit welcher Zeit gefiltert wird – sonst fällt der
+Fehler erst in der CI auf. Und wenn die Bedeutung einer UI-Markierung von ihrer
+Position abhängt (über oder unter einer Trennlinie), das direkt in der Spec mit
+beschreiben. Außerdem bekommt jeder Button, der eine Anfrage auslöst, von Anfang
+an eine Sperre gegen Doppeltipp – der Fall ist in Story 4 und 5 jeweils erst im
+Review aufgefallen.
