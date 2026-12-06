@@ -15,6 +15,7 @@ Björn Bernhardt (bis 11.11.2026 gemeinsam mit Saskia Wengst).
 | [docs/architektur.md](docs/architektur.md) | Architekturskizze, Datenmodell, Entscheidungsprotokoll |
 | [docs/backlog.md](docs/backlog.md) | Stories mit Akzeptanzkriterien und MVP-Linie |
 | [docs/tagebuch.md](docs/tagebuch.md) | Projekttagebuch |
+| [docs/sicherheitsanalyse.md](docs/sicherheitsanalyse.md) | Bedrohungen, Maßnahmen im Produkt, Prüfungen, Restrisiken |
 | [.github/copilot-instructions.md](.github/copilot-instructions.md) | Regeln für KI-Agenten und Definition of Done |
 
 ## Voraussetzungen

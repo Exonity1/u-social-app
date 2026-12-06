@@ -544,7 +544,7 @@ ein Code-Review durchgeführt.
 **Ergebnis:** Tab „Start“ als endlicher Feed: neueste Posts oben, Trennlinie
 „↑ Neu seit deinem letzten Besuch ↑“, Verblassen in der letzten Stunde,
 Endhinweis „Du bist auf dem neuesten Stand“. Migration mit `user_state`,
-`get_feed` und `open_feed`. 102 Jest-Tests und 196 pgTAP-Tests grün
+`get_feed` und `open_feed`. 102 Jest-Tests und 193 pgTAP-Tests grün
 (davon 15 bzw. 30 für Story 5).
 
 **Entscheidung:** Übernommen, mit eigenen Entscheidungen bei Spec, Test-Review,
@@ -630,7 +630,7 @@ angepasst (Stories 0–5 und 9 über der Linie; Stories 6, 7, 8, 10 sowie
 Blockieren als neue Story 18 darunter). Button „Freund entfernen“ auf dem
 Freundesprofil mit Rückfrage (mobil und im Browser) und Doppeltipp-Sperre;
 Migration mit `public.remove_connection(uuid)` (beidseitiges Löschen mit
-Paar-Sperre, leise ohne Benachrichtigung). 102 Jest-Tests und 217 pgTAP-Tests
+Paar-Sperre, leise ohne Benachrichtigung). 102 Jest-Tests und 214 pgTAP-Tests
 grün (davon 21 neue pgTAP-Tests für Story 9).
 
 **Entscheidung:** Übernommen, mit zwei bewussten Produktentscheidungen zur
@@ -771,3 +771,68 @@ Bewertungsraster wieder auf und wurde dann sauber nachgezogen.
 übernehmen, damit Kleinigkeiten wie die Lizenz nicht bis zum Abgabetag liegen
 bleiben. Und nach dem Walking Skeleton früher kleine, fertige Stories liefern,
 statt zu lange am Setup zu bauen und die Story-Arbeit am Ende zu bündeln.
+
+### 06.12.2026 -- Sicherheitsanalyse und Prüfungen (ohne Story)
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** keine Story, Branch `chore/sicherheit` – Sicherheitsanalyse
+`docs/sicherheitsanalyse.md`, Migration `20261206140000_revoke_rls_auto_enable.sql`
+
+**An den Agenten gegeben:** Claude Opus 5.5 hat die Prüfwerkzeuge (`npm audit`,
+`license-checker`, Supabase Security Advisor) ausgewertet und das Gerüst für
+`docs/sicherheitsanalyse.md` angelegt (Überschriften, Tabellen mit Bedrohungen,
+Maßnahmen und Belegen, gefundene Lücken, Prüfergebnisse und Restrisiken). Die
+inhaltlichen Texte – Ziel und Umfang, Angreifer, Einordnungen, Priorisierung
+der Restrisiken und offene Punkte – habe ich selbst ausgearbeitet (mit
+Unterstützung beim Ausformulieren).
+
+**Ergebnis:**
+- `docs/sicherheitsanalyse.md` mit 14 Bedrohungen, jeweils mit konkreter
+  Maßnahme im Produkt und Beleg (pgTAP-Test, Migration oder Konfiguration).
+- `npm audit --omit=dev`: ursprünglich 8 Meldungen (1 kritisch, 1 hoch, 5
+  mittel, 1 niedrig), nach `npm audit fix` (ohne `--force`) noch 3 mittlere
+  (`minimatch` in `@expo/fingerprint`) – alle ausschließlich in Build- und
+  Entwicklungswerkzeugen, keine im App-Code.
+- `license-checker --production`: 587 Pakete, alle freizügig und mit MIT
+  vereinbar.
+- **Supabase Security Advisor:** ein echter Fund – `public.rls_auto_enable()`
+  stammte nicht aus eigenen Migrationen, sondern aus einer Supabase-Automatik
+  in der Cloud, und war als `security definer` ohne Login per API aufrufbar.
+  Per bedingter Migration `20261206140000_revoke_rls_auto_enable.sql` behoben.
+- **Android-Berechtigungen:** Die beim APK-Prebuild aufgefallene
+  Mikrofon-Berechtigung (`RECORD_AUDIO`) wurde in `app.json` über
+  `blockedPermissions` gesperrt.
+
+**Entscheidung:**
+1. **`npm audit fix --force` bewusst nicht ausgeführt:** Das hätte Expo auf
+   SDK 52 zurückgestuft. Die verbleibenden mittleren Meldungen liegen nur in
+   Build-/Testwerkzeugen und sind als Restrisiko akzeptiert.
+2. **`rls_auto_enable` per Migration statt im Dashboard behoben:** Konsequent
+   nach der Regel „Schemaänderungen nur als Migration“; bedingt über
+   `to_regprocedure(...) is not null`, weil die Funktion lokal und in der CI
+   nicht existiert.
+3. **Übrige Advisor-Warnungen bewusst akzeptiert:** Die eigenen
+   `security definer`-RPCs sind die gewollte App-Schnittstelle, jede arbeitet
+   nur für `auth.uid()` und ist mit Missbrauchsfällen per pgTAP getestet.
+   `qr_tokens` hat absichtlich RLS ohne Policy, damit niemand die Tabelle
+   direkt lesen kann.
+4. **Fehlschluss erkannt:** Nach `npm audit fix` lud die App zunächst nicht
+   mehr; die Ursache wurde vorschnell dem Update zugeschrieben und zurückgesetzt.
+   Tatsächlich war noch `REACT_NATIVE_PACKAGER_HOSTNAME` aus dem WLAN-Test
+   gesetzt, sodass das Handy die falsche Adresse lud. Nach der Korrektur lief
+   die App auch mit dem Update einwandfrei – Lehre: Ursache sauber prüfen,
+   bevor man ein Update verwirft.
+5. **Fehler des Agenten korrigiert:** Im Gerüst der Sicherheitsanalyse standen
+   veraltete Testnummern für `posts.test.sql` (29 statt 30, 36/37 statt 38/39),
+   weil später zwei Tests ergänzt worden waren – beim Gegenlesen gefunden und
+   korrigiert. Außerdem hatte sich bei Claude ein Rechenfehler bei den
+   pgTAP-Gesamtzahlen im Tagebuch eingeschlichen (196 statt 193 bei Story 5,
+   217 statt 214 bei Story 9), der auffiel, als `npm run db:test` 214 Tests
+   meldete, und ebenfalls korrigiert wurde.
+
+**Nächstes Mal:** Automatische Prüfwerkzeuge (Supabase Security Advisor,
+`npm audit`) früh und regelmäßig laufen lassen statt erst am Abgabetag – der
+Fund `rls_auto_enable` wäre womöglich schon deutlich früher aufgefallen. Und Zahlen
+sowie Testverweise, die ein Agent nennt, immer direkt gegen die Quelle
+(Testausgabe bzw. Testdatei) prüfen.
