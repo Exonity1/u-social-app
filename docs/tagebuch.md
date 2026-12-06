@@ -609,3 +609,107 @@ Position abhängt (über oder unter einer Trennlinie), das direkt in der Spec mi
 beschreiben. Außerdem bekommt jeder Button, der eine Anfrage auslöst, von Anfang
 an eine Sperre gegen Doppeltipp – der Fall ist in Story 4 und 5 jeweils erst im
 Review aufgefallen.
+
+### 06.12.2026 -- MVP-Linie angepasst und Story 9: Freund entfernen
+
+**Autor/in:** Björn Bernhardt
+
+**Story / Commit:** Branch `feature/story-9-freund-entfernen` – MVP-Linie
+`2c99f69`, Spec `b73c264`, rote Tests `63e77fb`, Implementierung `2a92429`,
+Review-Korrekturen `e3de8f6`
+
+**An den Agenten gegeben:** Wie bei Story 2 bis 5 mit zwei Modellen in
+getrennten Sitzungen: Zuerst mit Claude Opus 5.5 die MVP-Linie neu bewertet und
+die Spec `docs/specs/09-freund-entfernen.md` entworfen; Gemini 4 Neon (in
+Antigravity) hat in einer eigenen Sitzung vor der Freigabe die Spec geprüft,
+allein auf Basis der freigegebenen Spec die 21 pgTAP-Tests abgeleitet und vor
+dem Commit ein Code-Review durchgeführt. Die Implementierung kam von Claude.
+
+**Ergebnis:** MVP-Linie in `docs/backlog.md` und `docs/architektur.md`
+angepasst (Stories 0–5 und 9 über der Linie; Stories 6, 7, 8, 10 sowie
+Blockieren als neue Story 18 darunter). Button „Freund entfernen“ auf dem
+Freundesprofil mit Rückfrage (mobil und im Browser) und Doppeltipp-Sperre;
+Migration mit `public.remove_connection(uuid)` (beidseitiges Löschen mit
+Paar-Sperre, leise ohne Benachrichtigung). 102 Jest-Tests und 217 pgTAP-Tests
+grün (davon 21 neue pgTAP-Tests für Story 9).
+
+**Entscheidung:** Übernommen, mit zwei bewussten Produktentscheidungen zur
+MVP-Linie und gegen einen Agenten-Vorschlag:
+
+1. **MVP-Linie angepasst (`2c99f69`):** Am Abgabetag habe ich den Umfang nach
+   dem tatsächlichen Stand als Einzelperson neu geschnitten: Story 9 („Freund
+   entfernen“) rückt über die Linie, die Stories 6 (Bild-Post), 7 (DMs), 8
+   (Kommentare) und 10 (Melden) rutschen darunter. Begründung: Im
+   Bewertungsraster zählt ein stimmiges, sauber getestetes Produkt mehr als ein
+   großer Umfang mit halbfertigen Fragmenten, und es bleibt genug Zeit für
+   Projektdokumentation, Sicherheitsanalyse und Reflexion. Ehrliche Folge:
+   Fachregel 4 (Moderation) ist nicht umgesetzt. Bewusster Unterschied zum
+   11.11.: Damals hatte ich den Agenten-Vorschlag verworfen, die Linie
+   vorsorglich zu verschieben; heute verschiebe ich sie auf Basis realer Fakten
+   statt auf Verdacht.
+2. **Blockieren gestrichen – Entscheidung gegen den Agenten (`2c99f69`):**
+   Claude hatte vorgeschlagen, Blockieren mit eigener Tabelle `blocks`, eigenem
+   Fehlerschlüssel in `connect_via_qr` und einer Erweiterung von `can_see_post`
+   umzusetzen. Ich habe diesen Vorschlag verworfen und Blockieren als eigene
+   Story 18 unter die MVP-Linie verschoben. Begründung: Ohne DMs und Kommentare
+   ist der Feed der einzige Kontaktkanal, und den trennt „Freund entfernen“
+   bereits vollständig (`can_see_post`, Profil- und Storage-Policy setzen eine
+   Verbindung voraus). Eine neue Verbindung erfordert ohnehin aktives Zeigen
+   oder Scannen eines QR-Codes. Das verbleibende Restrisiko (eine entfernte
+   Person scannt in einer Gruppe den kurz sichtbaren QR-Code) ist bewusst
+   akzeptiert und dokumentiert. Folge für den Steckbrief: Der Randfall
+   „Blockierung“ in den Fachregeln 1 (Sichtbarkeit) und 3 (QR-Verbindung)
+   entfällt; das steht jetzt im Abschnitt „Änderungen“ des Steckbriefs und wird
+   in der Projektdokumentation erklärt.
+3. **Spec-Arbeit (`b73c264`):** Die Lehren aus Story 4 und 5 sind direkt in den
+   Spec-Entwurf eingeflossen (Rückfrage auch im Browser, Doppeltipp-Sperre per
+   Ref). Im Spec-Review vor der Freigabe (Gemini) kamen zwei Punkte dazu: die
+   Paar-Sperre (`pg_advisory_xact_lock`) gegen Deadlocks bei gleichzeitigem
+   Entfernen oder Entfernen gegen QR-Scan – damit kam die Lehre aus Story 2
+   diesmal schon in der Spec an statt erst im Code-Review – sowie der Hinweis
+   auf das Restrisiko bereits ausgestellter Signed URLs (bis zu 1 h gültig)
+   für die Sicherheitsanalyse.
+4. **Test-Review und Rot-Phase (`63e77fb`):** Bewusst nur pgTAP-Tests (21
+   Stück), weil es in der App keine neue reine Rechen- oder Formatierlogik
+   gibt. Test 2 prüft vor dem Entfernen als Sanity-Check, dass Post, Profil und
+   Profilbild tatsächlich sichtbar waren; Test 32 aus Story 2 sichert weiter
+   unverändert ab, dass direktes `DELETE` auf `connections` verboten bleibt.
+   Ehrliche Rot-Phase: pgTAP brach direkt ab, weil `remove_connection` noch
+   fehlte; Jest blieb unverändert grün.
+5. **Implementierung (`2a92429`) und Review vor dem Commit (Gemini):** Die
+   Testdatei blieb unverändert. Im Review vor dem Commit fanden sich zwei
+   kleine UI-Randfälle in `FriendProfileScreen`: Die Kreis-Knöpfe waren während
+   des Entfernens noch aktiv, und ein alter `removeError` blieb beim erneuten
+   Öffnen des Profils stehen. Beides wurde noch vor `2a92429` behoben. Den
+   umgekehrten Fall (Entfernen, während gerade ein Kreis gespeichert wird) habe
+   ich bewusst nicht gesperrt, weil das Löschen in jedem Fall gewinnt.
+6. **Handytest mit zwei Geräten im LAN:** Geprüft wurden Rückfrage mit
+   „Abbrechen“ (Verbindung bleibt) und „Entfernen“ (Person verschwindet sofort
+   aus der Liste), Verschwinden von Eintrag, Profil und Posts auf dem zweiten
+   Gerät beim nächsten Laden sowie erneutes Verbinden per QR-Code in Kreis 3 –
+   alles lief einwandfrei.
+7. **Zweitmodell-Review im frischen Kontext (Gemini, `e3de8f6`):**
+   - **Steckbrief nicht aktuell:** Gemini wies darauf hin, dass der Steckbrief
+     noch „Blockierung“ und „Moderation“ führte. Claude hatte mir vorher
+     geraten, den Steckbrief als Stand aus Woche 4 nicht anzufassen – das
+     widersprach aber meiner eigenen DoD (Punkt 6: Steckbrief aktuell halten).
+     Übernommen: Der Steckbrief hat jetzt einen datierten Eintrag unter
+     „Änderungen“ mit den Folgen für den Kriterien-Check; der ursprüngliche
+     Text bleibt stehen.
+   - **Navigation nach dem Entfernen:** Nach einer langsamen Anfrage wurde
+     auch dann zurücknavigiert, wenn man den Screen schon verlassen hatte, und
+     ohne Verlauf (Browser-Reload) blieb der Button hängen. Übernommen.
+   - **Zweite Rückfrage bei Doppeltipp:** Der Befund stimmte, der
+     vorgeschlagene Fix (Abfrage von `removingRef` in `confirmRemove`) hätte
+     aber nicht gereicht, weil das Entfernen erst nach der Bestätigung startet
+     und die Ref beim Doppeltipp noch `false` ist. Stattdessen sperrt eine
+     eigene Ref, solange die Rückfrage offen ist.
+   - **Verworfen:** `now()` statt festem `p_now` im Test-Setup – kein Test
+     hängt von einem festen Zeitpunkt ab, und `now()` ist in der Transaktion
+     konstant; eine Teständerung hätte nichts verbessert.
+
+**Nächstes Mal:** Den Umfang an echten Fakten neu bewerten statt vorsorglich zu
+kürzen – und wenn gekürzt wird, konsequent nach dem Produktprinzip schneiden
+und nicht nach Aufwand. Außerdem vor jedem Feature fragen, ob es im aktuellen
+Produkt überhaupt eine Funktion erfüllt: Blockieren wäre ohne DMs und
+Kommentare reiner Aufwand ohne echten Nutzen gewesen.

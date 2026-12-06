@@ -79,6 +79,30 @@ Missbrauchsfällen: [`docs/specs/05-feed.md`](specs/05-feed.md)
 - [x] Eine Trennlinie markiert „Neu seit deinem letzten Besuch“; der Autor erfährt nicht, wer seinen Post gesehen hat.
 - [x] Posts verblassen optisch erst in der letzten Stunde vor dem Ablauf (Jest).
 
+## 9 -- Freund entfernen
+
+Als Nutzer möchte ich Verbindungen leise lösen können, damit ich selbst
+bestimme, wer mich sieht.
+
+Spezifikation mit den verbindlichen Akzeptanzkriterien, Randfällen und
+Missbrauchsfällen: [`docs/specs/09-freund-entfernen.md`](specs/09-freund-entfernen.md)
+
+- [x] Entfernen löscht die Verbindung in beiden Richtungen, ohne die andere Person zu benachrichtigen.
+- [x] Nach dem Entfernen sehen sich beide gegenseitig nicht mehr (Posts, Profile, Profilbilder) (pgTAP).
+
+---
+
+**MVP-Linie** -- alles oberhalb muss bis Woche 8 fertig sein, alles
+unterhalb nur, wenn Zeit bleibt.
+
+*Am 06.12.2026 angepasst: Story 9 (nur noch „Freund entfernen“) rückt über
+die Linie, die Stories 6, 7, 8 und 10 rutschen darunter, Blockieren wird
+eigene Story 18 unter der Linie. Die Nummern bleiben, damit Verweise in Specs,
+Tagebuch und Commits stimmen. Begründung im Entscheidungsprotokoll in
+`docs/architektur.md`.*
+
+---
+
 ## 6 -- Bild-Post
 
 Als Nutzerin möchte ich ein Bild mit oder ohne Text posten, damit ich
@@ -107,14 +131,6 @@ wie persönlich meine Antwort ist.
 - [ ] Öffentliche Kommentare sieht genau, wer auch den Post sehen darf (pgTAP).
 - [ ] Es wird keine Kommentarzahl angezeigt.
 
-## 9 -- Freund entfernen und Blockieren
-
-Als Nutzer möchte ich Verbindungen leise lösen und Personen blockieren
-können, damit ich mich sicher fühle.
-
-- [ ] Entfernen löscht die Verbindung in beiden Richtungen, ohne die andere Person zu benachrichtigen.
-- [ ] Nach dem Blockieren sehen sich beide gegenseitig nicht mehr (Posts, Kommentare, DMs), und ein erneutes Verbinden per QR ist nicht möglich (pgTAP).
-
 ## 10 -- Melden mit automatischem Ausblenden
 
 Als Nutzerin möchte ich Posts, Kommentare, Nachrichten und Profile melden
@@ -124,12 +140,17 @@ können und dabei Hilfsangebote sehen, damit Probleme schnell behandelt werden.
 - [ ] Beim Melden wird ein Snapshot des Inhalts gesichert, der auch nach Ablauf oder Löschung erhalten bleibt.
 - [ ] Der Meldevorgang zeigt Hilfsangebote (z. B. TelefonSeelsorge, Nummer gegen Kummer).
 
----
+## 18 -- Blockieren
 
-**MVP-Linie** -- alles oberhalb muss bis Woche 8 fertig sein, alles
-unterhalb nur, wenn Zeit bleibt.
+Als Nutzer möchte ich Personen blockieren können, damit sie mich auch über
+DMs und Kommentare nicht mehr erreichen und sich nicht erneut verbinden
+können.
 
----
+*Am 06.12.2026 aus Story 9 herausgelöst und unter die MVP-Linie verschoben
+(siehe Entscheidungsprotokoll): Solange es keine DMs und Kommentare gibt,
+trennt „Freund entfernen“ bereits jeden Kontakt.*
+
+- [ ] Nach dem Blockieren sehen sich beide gegenseitig nicht mehr (Posts, Kommentare, DMs), und ein erneutes Verbinden per QR ist nicht möglich (pgTAP).
 
 ## 11 -- Admin-Seite
 
